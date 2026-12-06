@@ -249,6 +249,16 @@ ollama pull qwen2.5:7b
 
 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。
 
+## 公式の配布元
+
+- 公式の配布元は、このリポジトリ（<https://github.com/msiplab/AnimatedSlide>）と、その [Releases](https://github.com/msiplab/AnimatedSlide/releases) だけです。ほかの場所で配られているものの中身は、作者は保証しません。
+- Releases のツールボックス（`.mltbx`）には、SHA-256 の値をリリースの説明に載せています。受け取ったファイルは、次のコマンドの結果と比べて確かめられます。
+  - Windows: `certutil -hashfile AnimatedSlide-<版>.mltbx SHA256`
+  - Linux: `sha256sum AnimatedSlide-<版>.mltbx`　macOS: `shasum -a 256 AnimatedSlide-<版>.mltbx`
+- リリースのタグには、作者の署名を付けています（`git tag -v v<版>`）。
+- ライセンスが許すのは、ソフトウェアの利用・改変・再配布です。作者や研究室（MSIP Lab, Niigata University）の名前を、改変したものの宣伝や保証に使う許可は含みません。改変して配るときは、改変したものであることが分かるようにしてください。
+- 作者や研究室を名乗る偽の配布物や、書き換えられた配布物を見つけたら、[Issues](https://github.com/msiplab/AnimatedSlide/issues) で知らせてください。
+
 ## 著作権とライセンス
 
 Copyright (c) 2026 Shogo Muramatsu (MSIP Lab, Niigata University)
