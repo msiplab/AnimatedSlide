@@ -1,0 +1,71 @@
+%% animatedslidemanual.sty --- AnimatedSlide ユーザーマニュアルの体裁 (VoicedSlide のマニュアルと同じ作り。色は MSIP Lab の緑 #008855)
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{animatedslidemanual}[2026/10/17]
+\RequirePackage[a4paper,margin=22mm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{amssymb}
+\RequirePackage{array,booktabs,tabularx,longtable}
+% 表が段落の字下げ (1 字) の位置から始まると、その分だけ右にはみ出す (Overfull \hbox 10pt が表ごとに出ていた)
+\AddToHook{env/tabularx/before}{\noindent}
+% 空白の少ない長いコード (\code) の行で右にはみ出さないよう、行の伸びに余裕を持たせる
+\setlength{\emergencystretch}{3em}
+\RequirePackage{enumitem}
+\RequirePackage{fancyvrb}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning}
+\RequirePackage{url}
+\RequirePackage[hidelinks]{hyperref}
+
+\definecolor{aslgreen}{HTML}{008855}
+\definecolor{aslpale}{HTML}{E6F3EE}
+\definecolor{aslblue}{HTML}{2E75B6}
+\definecolor{aslorange}{HTML}{C55A11}
+\graphicspath{{figures/}{../tutorial/figures/}{../../characters/msip/parts/}}
+\setlist{itemsep=1pt, topsep=3pt}
+
+% 見出しの色
+\renewcommand{\headfont}{\gtfamily\sffamily\color{aslgreen}}
+
+% 画面のボタン・項目の名前
+\newcommand{\ui}[1]{\textbf{［#1］}}
+% コード・ファイル名 (% # _ & \ もそのまま書ける。表の中では % と # を使わない)
+\DeclareRobustCommand{\code}{\begingroup
+  \catcode`\\=12 \catcode`\%=12 \catcode`\#=12 \catcode`\_=12 \catcode`\&=12
+  \catcode`\~=12 \catcode`\$=12 \catcode`\^=12 \asl@code}
+\def\asl@code#1{\texttt{\detokenize{#1}}\endgroup}
+\newcommand{\bs}{\textbackslash}
+% キー
+\newcommand{\key}[1]{\fcolorbox{gray!60}{gray!10}{\footnotesize\strut #1}}
+
+% 囲み (注意・補足)
+\newtcolorbox{note}[1]{enhanced, breakable, colback=aslpale, colframe=aslgreen,
+  boxrule=0.6pt, arc=2pt, left=2mm, right=2mm, top=1mm, bottom=1mm,
+  fonttitle=\gtfamily\small, title={#1}}
+\newtcolorbox{warn}[1]{enhanced, breakable, colback=aslorange!8, colframe=aslorange,
+  boxrule=0.6pt, arc=2pt, left=2mm, right=2mm, top=1mm, bottom=1mm,
+  fonttitle=\gtfamily\small, title={#1}}
+
+% 流れ図の箱
+\tikzset{aslstep/.style={draw=aslgreen, thick, rounded corners=3pt, fill=aslpale,
+  align=center, minimum height=11mm, minimum width=19mm}}
+
+% 例 (Verbatim) の体裁
+\fvset{frame=single, rulecolor=\color{aslgreen!60}, fontsize=\small, xleftmargin=2mm, xrightmargin=2mm}
+
+% エムシップの立ち絵 (部品を重ねる)。\msipx[高さ]{まゆ}{目}{口}{おまけ (空可)}{マークのコマ}
+\newcommand{\msipx}[6][24mm]{%
+  \begin{tikzpicture}
+    \node[inner sep=0pt] {\includegraphics[height=#1]{body.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{mark_#6.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{armL_down.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{head.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{#2.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{#3.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{nose.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{#4.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{armR_down.png}};
+    \ifx\relax#5\relax\else\node[inner sep=0pt] {\includegraphics[height=#1]{#5.png}};\fi
+  \end{tikzpicture}}
+\endinput

@@ -1,0 +1,7 @@
+{
+  "type": "asl-cert-public-key",
+  "version": 1,
+  "kid": "ceb6",
+  "alg": "ECDH-P256",
+  "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE2f+mDGfQRvfLZj3faT9U8B1uy+1xySxqMyCjqA+0rZ4iYvMK1Ng8O4a7/wcIeDD9BA4BRCG+3SG5aab98buq2A=="
+}

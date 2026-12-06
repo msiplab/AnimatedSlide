@@ -1,0 +1,10 @@
+/* 背景・前景 (plugins/scene)。#sceneBg はスライドの後ろ (舞台のいちばん下)、#sceneFg はスライドの上・キャラクターの下 */
+#sceneBg, #sceneFg { width: 1920px; height: 1080px; pointer-events: none; overflow: hidden; }
+#sceneBg .scene-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-position: center; background-repeat: no-repeat; will-change: transform; }
+#sceneBg .scene-layer.moving { left: -15%; top: -15%; width: 130%; height: 130%; }   /* カメラワークで端が見えないように大きめに */
+#sceneBg video.scene-layer { object-fit: cover; }
+#sceneBg .scene-dim { position: absolute; inset: 0; background: #000; opacity: 0; }
+#sceneFg .scene-fg { position: absolute; transition: opacity 0.35s ease; }
+#sceneFg .scene-fg.text { font-family: "BIZ UDPGothic", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", sans-serif; font-weight: 700;
+  color: #fff; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); white-space: pre; transform: translate(-50%, -50%); }
+#sceneFg img.scene-fg { object-fit: contain; }

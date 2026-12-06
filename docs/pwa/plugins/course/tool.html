@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>修了証の鍵と集計</title>
+<style>
+  :root { --bg: #f6f8f7; --card: #fff; --fg: #1a1a1a; --muted: #5a6670; --line: #d5dde2; --pri: #008855; --priFg: #fff; --ok: #1f7d3a; --ng: #b8342a; --warn: #9a6400; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #14181a; --card: #1d2326; --fg: #e8ecee; --muted: #9aa7ae; --line: #33403f; --pri: #0a7a50; --priFg: #fff; --ok: #6fd08c; --ng: #ff8a80; --warn: #f0c060; } }
+  :root[data-theme="dark"] { --bg: #14181a; --card: #1d2326; --fg: #e8ecee; --muted: #9aa7ae; --line: #33403f; --pri: #0a7a50; --priFg: #fff; --ok: #6fd08c; --ng: #ff8a80; --warn: #f0c060; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 "BIZ UDPGothic", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 24px; margin: 0 0 4px; color: var(--pri); } h2 { font-size: 18px; margin: 0 0 10px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  label { display: block; margin: 8px 0 4px; font-weight: 700; }
+  input[type=password], input[type=text], textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+  textarea { min-height: 120px; font-family: "Consolas", "DejaVu Sans Mono", monospace; font-size: 13px; }
+  button { font: inherit; font-weight: 700; padding: 8px 18px; border-radius: 8px; border: 1px solid var(--pri); background: var(--card); color: var(--pri); cursor: pointer; margin: 10px 8px 0 0; }
+  button.pri { background: var(--pri); color: var(--priFg); }
+  .note { color: var(--muted); font-size: 13px; } .warn { color: var(--warn); font-weight: 700; } .err { color: var(--ng); font-weight: 700; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; } .row > div { flex: 1 1 260px; }
+  .tablewrap { overflow-x: auto; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; white-space: nowrap; }
+  th { color: var(--muted); }
+  td.ok { color: var(--ok); font-weight: 700; } td.ng { color: var(--ng); font-weight: 700; } td.warn { color: var(--warn); font-weight: 700; }
+  #summary { margin-top: 10px; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-t="title">修了証の鍵と集計</h1>
+  <p class="lead" data-t="lead">AnimatedSlide の修了証のコードを開いて、在籍番号・点数・日時の表にします。この画面はネットワークに何も送りません。</p>
+
+  <section>
+    <h2 data-t="keysTitle">1. 鍵を作る (科目の始めに 1 回)</h2>
+    <p class="note" data-t="keysNote">公開鍵 (…_public.json) は AnimatedSlide の設定［修了証の公開鍵］に入れて資料に含めます。秘密鍵 (…_private.json) は講師だけが持ち、資料・共有フォルダ・メールに入れないでください。合言葉を付けると、秘密鍵のファイルだけでは開けません。</p>
+    <div class="row">
+      <div><label data-t="keyName">鍵の名前</label><input id="keyName" type="text" value="course"></div>
+      <div><label data-t="pass1">合言葉 (任意)</label><input id="pass1" type="password" autocomplete="new-password"></div>
+      <div><label data-t="pass2">合言葉 (もう一度)</label><input id="pass2" type="password" autocomplete="new-password"></div>
+    </div>
+    <button class="pri" id="makeKeys" data-t="makeKeys">鍵を作る</button>
+    <button id="savePub" data-t="savePub" disabled>公開鍵を保存…</button>
+    <button id="savePriv" data-t="savePriv" disabled>秘密鍵を保存…</button>
+    <p class="note" data-t="saveNote">［鍵を作る］のあと、2 つのボタンでそれぞれ保存先を選びます (Edge・Chrome。秘密鍵は講師だけが使う場所へ)。保存先を選べないブラウザでは、ダウンロードのフォルダに入ります。</p>
+    <div id="keysMsg"></div>
+  </section>
+
+  <section>
+    <h2 data-t="openTitle">2. コードを開いて集計する</h2>
+    <div class="row">
+      <div><label data-t="privKey">秘密鍵 (…_private.json)</label><input id="privFile" type="file" accept=".json,application/json"></div>
+      <div><label data-t="pass">合言葉</label><input id="pass" type="password" autocomplete="off"></div>
+    </div>
+    <label data-t="source">小テストの回答 (CSV・Excel。学務情報システムの回答状況、Teams の課題の Forms の回答など)</label>
+    <input id="srcFile" type="file" accept=".xlsx,.csv,.txt">
+    <textarea id="paste" data-ph="pastePh" placeholder="表を貼り付けることもできます (1 行に 1 人。在籍番号とコード ASL1-… を含む行)"></textarea>
+    <button class="pri" id="open" data-t="open">開く</button>
+    <button id="saveCsv" data-t="saveCsv" disabled>CSV を保存</button>
+    <div id="summary"></div>
+    <div class="tablewrap"><table id="result"></table></div>
+    <p class="note" data-t="checkNote">「アカウント」は、回答の在籍番号の列 (学務情報システムがログインで記録) とコードの在籍番号が同じかを見ます (在籍番号の列が無い回答では見ません)。同じコード・同じ在籍番号が何度も出たときは印を付けます。</p>
+  </section>
+</main>
+<script src="cert.js"></script>
+<script src="tool.js"></script>
+</body>
+</html>

@@ -1,0 +1,662 @@
+{
+  "id": "msip",
+  "name": "ミッピー",
+  "nameEn": "Mippy",
+  "version": 1,
+  "canvas": [
+    600,
+    800
+  ],
+  "feet": [
+    300,
+    790
+  ],
+  "layers": [
+    "body",
+    "mark",
+    "armL",
+    "head",
+    "brows",
+    "eyes",
+    "nose",
+    "mouth",
+    "armR",
+    "extra"
+  ],
+  "groups": {
+    "mark": "mark"
+  },
+  "pivots": {
+    "head": [
+      300,
+      410
+    ],
+    "armL": [
+      228,
+      452
+    ],
+    "armR": [
+      372,
+      452
+    ],
+    "body": [
+      300,
+      790
+    ],
+    "mark": [
+      300,
+      500
+    ]
+  },
+  "parts": {
+    "mark": {
+      "f00": "parts/mark_f00.png",
+      "f01": "parts/mark_f01.png",
+      "f02": "parts/mark_f02.png",
+      "f03": "parts/mark_f03.png",
+      "f04": "parts/mark_f04.png",
+      "f05": "parts/mark_f05.png",
+      "f06": "parts/mark_f06.png",
+      "f07": "parts/mark_f07.png",
+      "f08": "parts/mark_f08.png",
+      "f09": "parts/mark_f09.png",
+      "f10": "parts/mark_f10.png",
+      "f11": "parts/mark_f11.png",
+      "f12": "parts/mark_f12.png",
+      "f13": "parts/mark_f13.png",
+      "f14": "parts/mark_f14.png",
+      "f15": "parts/mark_f15.png"
+    },
+    "body": "parts/body.png",
+    "head": "parts/head.png",
+    "brows": {
+      "neutral": "parts/brows_neutral.png",
+      "up": "parts/brows_up.png",
+      "down": "parts/brows_down.png",
+      "sly": "parts/brows_sly.png",
+      "keen": "parts/brows_keen.png"
+    },
+    "eyes": {
+      "open": "parts/eyes_open.png",
+      "closed": "parts/eyes_closed.png",
+      "happy": "parts/eyes_happy.png",
+      "side": "parts/eyes_side.png",
+      "sparkle": "parts/eyes_sparkle.png"
+    },
+    "nose": "parts/nose.png",
+    "mouth": {
+      "closed": "parts/mouth_closed.png",
+      "half": "parts/mouth_half.png",
+      "open": "parts/mouth_open.png",
+      "smile": "parts/mouth_smile.png",
+      "grin": "parts/mouth_grin.png"
+    },
+    "armL": {
+      "down": "parts/armL_down.png",
+      "wave": "parts/armL_wave.png",
+      "point": "parts/armL_point.png"
+    },
+    "armR": {
+      "down": "parts/armR_down.png"
+    },
+    "extra": {
+      "sweat": "parts/extra_sweat.png",
+      "note": "parts/extra_note.png",
+      "blush": "parts/extra_blush.png"
+    }
+  },
+  "expressions": {
+    "neutral": {
+      "eyes": "open",
+      "mouth": "closed",
+      "brows": "neutral",
+      "extra": "none"
+    },
+    "happy": {
+      "eyes": "happy",
+      "mouth": "smile",
+      "brows": "up",
+      "extra": "none"
+    },
+    "surprised": {
+      "eyes": "open",
+      "mouth": "open",
+      "brows": "up",
+      "extra": "sweat"
+    },
+    "thinking": {
+      "eyes": "open",
+      "mouth": "closed",
+      "brows": "down",
+      "extra": "note"
+    },
+    "sad": {
+      "eyes": "closed",
+      "mouth": "closed",
+      "brows": "down",
+      "extra": "none"
+    },
+    "excited": {
+      "eyes": "happy",
+      "mouth": "open",
+      "brows": "up",
+      "extra": "none"
+    },
+    "confused": {
+      "eyes": "open",
+      "mouth": "half",
+      "brows": "down",
+      "extra": "sweat"
+    },
+    "mischievous": {
+      "eyes": "open",
+      "mouth": "grin",
+      "brows": "sly",
+      "extra": "none"
+    },
+    "shy": {
+      "eyes": "side",
+      "mouth": "closed",
+      "brows": "up",
+      "extra": "blush"
+    },
+    "proud": {
+      "eyes": "closed",
+      "mouth": "grin",
+      "brows": "up",
+      "extra": "none"
+    },
+    "oops": {
+      "eyes": "open",
+      "mouth": "half",
+      "brows": "down",
+      "extra": "sweat"
+    },
+    "keen": {
+      "eyes": "sparkle",
+      "mouth": "grin",
+      "brows": "keen",
+      "extra": "none"
+    }
+  },
+  "actions": {
+    "nod": {
+      "dur": 0.6,
+      "kf": [
+        {
+          "t": 0,
+          "head": {
+            "dy": 0
+          }
+        },
+        {
+          "t": 0.4,
+          "head": {
+            "dy": 14,
+            "rot": 4
+          }
+        },
+        {
+          "t": 1,
+          "head": {
+            "dy": 0,
+            "rot": 0
+          }
+        }
+      ]
+    },
+    "tilt": {
+      "dur": 0.6,
+      "hold": true,
+      "kf": [
+        {
+          "t": 0,
+          "head": {
+            "rot": 0
+          }
+        },
+        {
+          "t": 1,
+          "head": {
+            "rot": -9
+          }
+        }
+      ]
+    },
+    "wave": {
+      "dur": 1.4,
+      "set": {
+        "armL": "wave"
+      },
+      "repeat": 2,
+      "kf": [
+        {
+          "t": 0,
+          "armL": {
+            "rot": 0
+          }
+        },
+        {
+          "t": 0.5,
+          "armL": {
+            "rot": 22
+          }
+        },
+        {
+          "t": 1,
+          "armL": {
+            "rot": 0
+          }
+        }
+      ]
+    },
+    "point": {
+      "dur": 0.4,
+      "set": {
+        "armL": "point"
+      },
+      "aim": "armL",
+      "hold": true,
+      "kf": [
+        {
+          "t": 0,
+          "armL": {
+            "rot": 0
+          }
+        },
+        {
+          "t": 1,
+          "armL": {
+            "rot": 0
+          }
+        }
+      ]
+    },
+    "raise": {
+      "dur": 0.5,
+      "set": {
+        "armL": "wave"
+      },
+      "hold": true,
+      "kf": [
+        {
+          "t": 0,
+          "armL": {
+            "rot": 0
+          }
+        },
+        {
+          "t": 1,
+          "armL": {
+            "rot": 35
+          }
+        }
+      ]
+    },
+    "bow": {
+      "dur": 1.6,
+      "kf": [
+        {
+          "t": 0,
+          "body": {
+            "rot": 0
+          }
+        },
+        {
+          "t": 0.35,
+          "body": {
+            "rot": 14
+          }
+        },
+        {
+          "t": 0.7,
+          "body": {
+            "rot": 14
+          }
+        },
+        {
+          "t": 1,
+          "body": {
+            "rot": 0
+          }
+        }
+      ]
+    },
+    "lean": {
+      "dur": 0.7,
+      "hold": true,
+      "kf": [
+        {
+          "t": 0,
+          "body": {
+            "rot": 0
+          }
+        },
+        {
+          "t": 1,
+          "body": {
+            "rot": -5
+          }
+        }
+      ]
+    },
+    "shrug": {
+      "dur": 0.9,
+      "kf": [
+        {
+          "t": 0,
+          "body": {
+            "dy": 0
+          }
+        },
+        {
+          "t": 0.4,
+          "body": {
+            "dy": -12
+          },
+          "head": {
+            "rot": 6
+          }
+        },
+        {
+          "t": 1,
+          "body": {
+            "dy": 0
+          },
+          "head": {
+            "rot": 0
+          }
+        }
+      ]
+    },
+    "jump": {
+      "dur": 0.7,
+      "kf": [
+        {
+          "t": 0,
+          "body": {
+            "dy": 0
+          }
+        },
+        {
+          "t": 0.5,
+          "body": {
+            "dy": -40
+          }
+        },
+        {
+          "t": 1,
+          "body": {
+            "dy": 0
+          }
+        }
+      ]
+    },
+    "cheer": {
+      "dur": 1.6,
+      "set": {
+        "armL": "wave"
+      },
+      "kf": [
+        {
+          "t": 0,
+          "body": {
+            "dy": 0,
+            "rot": 0
+          }
+        },
+        {
+          "t": 0.2,
+          "body": {
+            "dy": -60,
+            "rot": -6
+          }
+        },
+        {
+          "t": 0.4,
+          "body": {
+            "dy": 0,
+            "rot": 0
+          }
+        },
+        {
+          "t": 0.6,
+          "body": {
+            "dy": -45,
+            "rot": 6
+          }
+        },
+        {
+          "t": 0.8,
+          "body": {
+            "dy": 0,
+            "rot": 0
+          }
+        },
+        {
+          "t": 1,
+          "body": {
+            "dy": 0,
+            "rot": 0
+          }
+        }
+      ]
+    },
+    "wiggle": {
+      "dur": 0.9,
+      "kf": [
+        {
+          "t": 0,
+          "body": {
+            "rot": 0
+          },
+          "head": {
+            "rot": 0
+          }
+        },
+        {
+          "t": 0.2,
+          "body": {
+            "rot": -10
+          },
+          "head": {
+            "rot": 6
+          }
+        },
+        {
+          "t": 0.4,
+          "body": {
+            "rot": 10
+          },
+          "head": {
+            "rot": -6
+          }
+        },
+        {
+          "t": 0.6,
+          "body": {
+            "rot": -8
+          },
+          "head": {
+            "rot": 5
+          }
+        },
+        {
+          "t": 0.8,
+          "body": {
+            "rot": 8
+          },
+          "head": {
+            "rot": -4
+          }
+        },
+        {
+          "t": 1,
+          "body": {
+            "rot": 0
+          },
+          "head": {
+            "rot": 0
+          }
+        }
+      ]
+    },
+    "hop": {
+      "dur": 1.2,
+      "kf": [
+        {
+          "t": 0,
+          "body": {
+            "dy": 0,
+            "sx": 1,
+            "sy": 1
+          }
+        },
+        {
+          "t": 0.15,
+          "body": {
+            "dy": -50,
+            "sx": 0.96,
+            "sy": 1.06
+          }
+        },
+        {
+          "t": 0.35,
+          "body": {
+            "dy": 0,
+            "sx": 1.06,
+            "sy": 0.94
+          }
+        },
+        {
+          "t": 0.5,
+          "body": {
+            "dy": -30,
+            "sx": 0.98,
+            "sy": 1.03
+          }
+        },
+        {
+          "t": 0.7,
+          "body": {
+            "dy": 0,
+            "sx": 1.04,
+            "sy": 0.96
+          }
+        },
+        {
+          "t": 0.85,
+          "body": {
+            "dy": -14,
+            "sx": 1,
+            "sy": 1
+          }
+        },
+        {
+          "t": 1,
+          "body": {
+            "dy": 0,
+            "sx": 1,
+            "sy": 1
+          }
+        }
+      ]
+    },
+    "pose": {
+      "dur": 0.5,
+      "hold": true,
+      "set": {
+        "armL": "point"
+      },
+      "kf": [
+        {
+          "t": 0,
+          "body": {
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "head": {
+            "rot": 0
+          }
+        },
+        {
+          "t": 1,
+          "body": {
+            "rot": -8,
+            "sx": 1.06,
+            "sy": 1.06
+          },
+          "head": {
+            "rot": 6
+          }
+        }
+      ]
+    },
+    "spin": {
+      "dur": 1.6,
+      "markCycle": 1
+    }
+  },
+  "idle": {
+    "blink": {
+      "every": [
+        2.5,
+        6
+      ],
+      "dur": 0.13
+    },
+    "breathe": {
+      "amp": 0.012,
+      "period": 3.4
+    },
+    "sway": {
+      "amp": 1.2,
+      "period": 5.2
+    }
+  },
+  "lipsync": {
+    "half": 0.12,
+    "open": 0.35
+  },
+  "noMirror": [
+    "eyes",
+    "mouth",
+    "mark"
+  ],
+  "mirrorAxis": {
+    "mark": 300
+  },
+  "nicknames": [
+    "ミッピー",
+    "エムシップ",
+    "msip",
+    "Mippy"
+  ],
+  "personality": "いたずらっ子だけど憎めない。無邪気で純粋。自信たっぷりに見えるけど少しおっちょこちょいで、本当は恥ずかしがり屋。明るく短く話し、たまに得意げに言い切るが、間違えると照れて笑ってごまかす。相手をからかっても、最後は必ず励ます。",
+  "pointDir": -135,
+  "ground": 660,
+  "markAnim": {
+    "layer": "mark",
+    "frames": 16,
+    "delays": [
+      1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+    ],
+    "speed": 1
+  }
+}

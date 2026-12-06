@@ -1,0 +1,15 @@
+# latexmkrc --- AnimatedSlide 入門 (beamer)
+#   latexmk animatedslide-tutorial.tex  -> animatedslide-tutorial.pdf
+# 組版は LuaLaTeX (luatexja)。VoicedSlide のチュートリアルと同じ設定。
+
+$pdf_mode      = 4;   # lualatex で直接 PDF
+$lualatex      = 'lualatex %O -interaction=nonstopmode -synctex=1 %S';
+$pdf_previewer = 'exit';
+$max_repeat    = 5;
+$clean_ext     = 'nav snm vrb run.xml s2v';
+
+# aslnarration.sty はこのリポジトリの latex/、s2vnarration.sty は共通の部品 SlideCore の latex/ (隣の ../../../SlideCore か、同梱の ../../SlideCore)
+ensure_path('TEXINPUTS', '../../latex//');
+ensure_path('TEXINPUTS', '../../../SlideCore/latex//');
+ensure_path('TEXINPUTS', '../../SlideCore/latex//');
+ensure_path('TEXINPUTS', $ENV{'SLIDECORE_ROOT'} . '/latex//') if $ENV{'SLIDECORE_ROOT'};

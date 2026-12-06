@@ -1,0 +1,28 @@
+from,to,lang
+AnimatedSlideApp,Animated Slide App,en
+AnimatedSlide,Animated Slide,en
+VoicedSlide,Voiced Slide,en
+SlideCore,Slide Core,en
+Msip,Em-ship,en
+whisper.cpp,whisper dot C P P,en
+pyopenjtalk,pie open J talk,en
+# slide,hash slide,en
+@chart,at chart,en
+@char,at char,en
+@expr,at expr,en
+@say,at say,en
+@cue,at cue,en
+@bg,at B G,en
+@fg,at F G,en
+@quiz,at quiz,en
+@branch,at branch,en
+mark:,mark ,en
+act=point,act equals point,en
+? key,question mark key,en
+.mltbx,dot M L T B X,en
+\narration,backslash narration,en
+\aslcue,backslash A S L cue,en
+TeX,tech,en
+PSNR,P S N R,en
+PWA,P W A,en
+.aslpres,dot A S L pres,en

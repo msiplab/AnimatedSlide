@@ -1,0 +1,28 @@
+{
+  "id": "example-theme",
+  "name": "見本のテーマ",
+  "version": "1.0.0",
+  "type": "preset",
+  "description": "宣言だけのプラグインの見本 (画像と JSON だけ。コードは持たない)。@theme <名前> [text=…] で、背景・前景・表情のひな形を使う。title の文字はスライドの下の縁 (題の帯に重ならない)",
+  "directives": [
+    "theme"
+  ],
+  "presets": {
+    "title": [
+      "bg image=bg-gradient.png motion=zoom-in dur=24 margin=0.06",
+      "fg text=\"{text}\" at=0.5,0.93 size=40 color=#ffffff"
+    ],
+    "section": [
+      "bg image=bg-gradient.png motion=pan-left dur=30 dim=0.15",
+      "expr happy"
+    ],
+    "qa": [
+      "bg color=#10243a margin=0.05",
+      "fg text=\"Q&A\" at=0.9,0.08 size=56 color=#ffd166",
+      "expr thinking"
+    ],
+    "calm": [
+      "bg image=bg-gradient.png blur=6 dim=0.3"
+    ]
+  }
+}

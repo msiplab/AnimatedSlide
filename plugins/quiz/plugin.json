@@ -1,0 +1,91 @@
+{
+  "id": "quiz",
+  "name": "クイズ・分岐",
+  "version": "1.2.0",
+  "description": "@quiz で選択式の問題を段階で出し、画面のクリック (か数字のキー) で答える。@branch / @goto で答えによって次のスライドを変える",
+  "directives": [
+    "quiz",
+    "branch",
+    "goto"
+  ],
+  "layer": "overlay",
+  "order": 60,
+  "matlab": "aslQuizPlugin",
+  "page": {
+    "js": [
+      "page.js"
+    ],
+    "css": [
+      "page.css"
+    ]
+  },
+  "settings": [
+    {
+      "name": "quizLock",
+      "label": "答えるまで次へ進めない",
+      "kind": "check",
+      "default": true,
+      "tip": "クイズが出ている間、答えるまでスライドを送れません (戻るのはできます)"
+    },
+    {
+      "name": "quizPass",
+      "label": "正解するまで次へ進めない",
+      "kind": "check",
+      "default": false,
+      "tip": "間違えたら「もう一度」(台本の explain= があれば解説のスライドを見てから)。先のスライドへ飛ぶこともできません。クイズごとには pass=yes / no"
+    },
+    {
+      "name": "quizShuffle",
+      "label": "選択肢の並びを学生ごとに変える",
+      "kind": "check",
+      "default": false,
+      "tip": "「答えは 2 番」と教え合っても合わないように (学習の記録の @course があれば学生ごと、無ければ開くたびに)。クイズごとには shuffle=yes / no。教室で番号で答えさせるときは使わない"
+    },
+    {
+      "name": "quizReact",
+      "label": "答えにキャラクターが反応する",
+      "kind": "check",
+      "default": true,
+      "tip": "正解なら喜び、違えば「しまった」の顔 (台本の right= / wrong= のセリフも吹き出しで)"
+    },
+    {
+      "name": "quizNote",
+      "label": "答えの説明をパネルにも出す",
+      "kind": "check",
+      "default": true,
+      "tip": "台本の right= / wrong= の説明を、キャラクターの吹き出しに加えてクイズのパネルの下にも出します。オフにすると吹き出し (と読み上げ) だけになり、同じ文が二度出ません。そのときはパネルが吹き出しを隠さないよう @quiz の at= で場所と幅を決めてください。キャラクターが反応しない (上の設定がオフ) ときは、オフでもパネルに出します"
+    },
+    {
+      "name": "quizSound",
+      "label": "正解・不正解の効果音を鳴らす",
+      "kind": "check",
+      "default": true,
+      "tip": "答えたとき、正解なら「ピンポーン」、違えば「ブッブー」(ページの中で作る音)。代理モードで自動で答えを見せるときは鳴らしません"
+    },
+    {
+      "name": "quizAutoSec",
+      "label": "代理モードで答えを見せるまで (秒)",
+      "kind": "number",
+      "limits": [
+        1,
+        120
+      ],
+      "default": 6,
+      "tip": "キャラクターが全部読むとき (録画も) は、問題を出してこの秒数のあと答えを見せて進みます"
+    },
+    {
+      "name": "quizAutoWait",
+      "label": "代理モードでも答えるまで待つ",
+      "kind": "check",
+      "default": false,
+      "tip": "キャラクターが全部読むときも、答えを自動で見せずに、学生が答える (正解でも不正解でも) まで止めます。録画の間は待たず、上の秒数で答えを見せます"
+    },
+    {
+      "name": "quizDemoAnswer",
+      "label": "デモ: 代理モードで正しい選択肢を自動で選ぶ",
+      "kind": "check",
+      "default": false,
+      "tip": "チュートリアルなどのデモ・録画用。キャラクターが全部読むとき (録画も)、答えを見せる代わりに正しい選択肢を選んで正解にします (正解するまで進めない問題・練習テストも)。学生に配る資料ではオフにしてください"
+    }
+  ]
+}

@@ -1,0 +1,622 @@
+%%
+%% AnimatedSlide 入門 --- 初心者向けマニュアル (beamer)
+%%
+%% 組版       latexmk animatedslide-tutorial.tex
+%%            (aslnarration.sty は latexmkrc で ../../latex から、s2vnarration.sty は SlideCore から読む)
+%% 上演する   AnimatedSlideApp("docs/tutorial/animatedslide-tutorial.tex")  または  makeTutorial
+%%
+%% セリフは各フレームの \narration{…}、キャラクターの演出は \aslchar / \aslexpr / \aslsay / \aslcue に書く。
+%% 組版すると PDF に埋め込まれ、AnimatedSlide が読み込む (asl.readTexNarration)。
+%% セリフ中の [*語] はスライド上のその語を指す「段階」になる (Space で送る)。
+%%
+%% 1 frame = 1 ページ。overlay (\pause) は使わない。画面の写真 figures/*.png は無くても組版は通る。
+%%
+\documentclass[11pt]{beamer}
+\usepackage{animatedslidetutorial}
+\usepackage{aslnarration}
+
+\title[AnimatedSlide 入門]{AnimatedSlide 入門}
+\subtitle{スライドとキャラクターが動く、ライブ発表のビューワー}
+\author[村松 正吾]{村松 正吾}
+\institute[新潟大学]{新潟大学 工学部 工学科 電子情報通信プログラム\\新潟大学大学院 総合学術研究科 アニメ・映像資源科学プログラム}
+\date[2026年10月]{2026年10月\\[1mm]{\footnotesize 対応するアプリのバージョン：0.33.0（2026-10-30）}}
+
+\begin{document}
+
+%=============================================================
+\begin{frame}
+  \narration{AnimatedSlide 入門へようこそ。
+    このアプリは、スライドの横で[*キャラクター]が動き、話し、質問に答える、
+    ライブ発表のためのビューワーです。
+    この資料も、AnimatedSlide で上演できます。}
+  \narration[en]{Welcome to Introduction to AnimatedSlide. This app is a live presentation viewer in which an animated character moves, speaks and answers questions next to your slides.}
+  \aslchar{msip}
+  \aslexpr{proud}
+  \aslsay{ぼくはミッピー。今日はぼくが案内するよ！}
+  \aslcue{mark:1 act=spin expr=mischievous}
+  \titlepage
+  \vspace{-3mm}{\centering\tiny\itshape\color{msipwarmdark} メインの声は合成音声（Open JTalk、HTS Voice「NIT ATR503 M001」）で、作者本人の声ではありません。\par}   % 表紙の注記はバージョンの行のすぐ下 (頁の下に置くと始めの字幕が重なった)
+\end{frame}
+
+%=============================================================
+\section{はじめに}
+%=============================================================
+\contentsframe[{\narration{今日の内容です。
+  まず[*はじめに]、このアプリでできることと、必要なものを紹介します。
+  つぎに[*使いかた]、[*キャラクターと声]、そして[*発表する]の順に説明します。}
+  \aslchar{msip}
+  \aslexpr{neutral}
+  \aslcue{mark:1 act=nod}}]
+
+%=============================================================
+\begin{frame}{AnimatedSlide とは}
+  \aslchar{msip}
+  \narration{入力は、[*スライドの PDF]と、セリフを書いた[*台本]です。台本はただのテキストファイルです。
+    AnimatedSlide は動画を書き出さず、アプリそのものが[*発表の画面]になります。
+    発表者がキーでスライドを送ると、キャラクターがその場で反応します。
+    MATLAB の無い PC で見せる[*配布用のファイル]や、録画した動画も作れます。}
+  \aslexpr{neutral}
+  \aslcue{mark:1 expr=thinking act=point}
+  \aslcue{mark:3 expr=happy act=point}
+  \centering
+  \begin{tikzpicture}[font=\small,>=Stealth,
+      box/.style={draw=msipmain,fill=msipmainlight,rounded corners,align=center,minimum height=9mm,text width=25mm},
+      app/.style={draw=msipmain,fill=msipmain,text=white,rounded corners,align=center,minimum height=16mm,text width=28mm,font=\bfseries},
+      outbox/.style={draw=msipcool,fill=msipcoollight,rounded corners,align=center,minimum height=9mm,text width=32mm,inner ysep=2pt}]
+    \node[box] (pdf) {スライドの PDF};
+    \node[box,below=4mm of pdf] (txt) {台本\\{\scriptsize テキスト (\texttt{.md})}};
+    \node[app,right=8mm of $(pdf.east)!.5!(txt.east)$] (app) {\mbox{AnimatedSlide}\\{\normalfont\scriptsize MATLAB アプリ}};
+    \node[outbox,right=8mm of app,yshift=12mm] (live) {発表の画面\\{\scriptsize キャラクターが動く}};
+    \node[outbox,right=8mm of app] (dist) {配布用のファイル\\{\scriptsize ブラウザ・PWA}};
+    \node[outbox,right=8mm of app,yshift=-12mm] (mp4) {録画（MP4）\\{\scriptsize VoicedSlide 用にも}};
+    \draw[->,thick,msipmain] (pdf) -- (app);
+    \draw[->,thick,msipmain] (txt) -- (app);
+    \draw[->,thick,msipcool] (app) -- (live);
+    \draw[->,thick,msipcool] (app) -- (dist);
+    \draw[->,thick,msipcool] (app) -- (mp4);
+  \end{tikzpicture}
+  \vskip2mm
+  \raggedright
+  \begin{itemize}
+    \item 動画を書き出さず、アプリが\positive{その場で見せる}。発表者が自分の声で話し、キーで送る
+    \item 姉妹のアプリ \positive{VoicedSlide} は動画を作る。台本の書き方（\cmd{\# slide N}、\cmd{[*語]}）は共通
+  \end{itemize}
+\end{frame}
+
+%=============================================================
+\begin{frame}{できること}
+  \narration{できることは五つです。
+    スライドに重ねて[*キャラクター]を出すこと。読み上げに合わせて[*ポインタ]で語を指すこと。
+    セリフを[*声]で言うこと。[*グラフ]を段階的に出すこと。
+    そして、話しかけると答える[*相棒]になることです。}
+  \aslcue{mark:1 expr=happy act=hop}
+  \aslcue{mark:3 expr=excited act=wiggle}
+  \begin{columns}[T]
+    \begin{column}{0.62\textwidth}
+      \begin{itemize}
+        \item \positive{キャラクター}：表情・しぐさ・吹き出し
+        \item \positive{ポインタ}：セリフの語をその場で指す
+        \item \positive{声}：セリフを読み上げ、口が動く
+        \item \positive{グラフ}：CSV や MATLAB の計算から段階表示
+        \item \positive{相棒}：話しかけると答える（この PC の中だけ）
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \centering\msip[34mm]\\[1mm]{\scriptsize キャラクター「ミッピー」}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\begin{frame}{必要なもの}
+  \narration{必要なものです。
+    [*MATLAB]と、VoicedSlide と同じ[*Toolbox]。それに PDF を画像にする[*Poppler]。
+    声や相棒を使うときは、[*Ollama]や whisper.cpp を足します。どれも後から入れられます。}
+  \aslcue{mark:2 expr=thinking}
+  \begin{itemize}
+    \item \positive{MATLAB} R2023b 以降（R2026b で確認）
+    \item Toolbox：Audio／Signal Processing／Image Processing／Text Analytics
+    \item \positive{SlideCore}（共通の部品。隣のフォルダ \cmd{../SlideCore}。MATLAB Drive の写しには同梱）
+    \item \positive{Poppler}（\cmd{pdftoppm}）か Photoshop：PDF を画像にする
+  \end{itemize}
+  \begin{vex}{任意（後から足せます）}
+    \cmd{Ollama}（相棒の返事）／\cmd{whisper.cpp}（声を聞き取る）／
+    音声合成（Windows の標準音声・\cmd{pyopenjtalk} など）／\cmd{ffmpeg}（記録）／
+    \TeX{}（資料を \TeX{} で書くときだけ。付録）
+  \end{vex}
+\end{frame}
+
+%=============================================================
+\begin{frame}{入れ方：MATLAB がある人・ない人}
+  \narration{アプリの入れ方は三通りです。
+    MATLAB を持っている人は、[*ツールボックス]のファイルをダブルクリックするだけです。
+    MATLAB を持っていない人は、[*単独アプリ]のインストーラーを使います。無料の MATLAB Runtime も一緒に入ります。
+    発表を[*見るだけ]の人は、何も入れずに、ブラウザで見られます。}
+  \aslcue{mark:1 expr=happy act=point}
+  \aslcue{mark:2 expr=thinking act=point}
+  \aslcue{mark:3 act=nod}
+  \begin{itemize}
+    \itemsep2mm
+    \item MATLAB を持っている：\positive{ツールボックス} \cmd{AnimatedSlide-<版>.mltbx} をダブルクリック → \cmd{AnimatedSlideApp}
+    \item MATLAB を持っていない：\positive{単独アプリ}（\cmd{AnimatedSlideInstaller}。無料の MATLAB Runtime も入る）→ スタート メニューの AnimatedSlide
+    \item 発表を\positive{見るだけ}：何も入れない（1 ファイルの HTML・PWA）
+  \end{itemize}
+  \begin{vex}{ツールボックスと単独アプリは、配る人が用意する共有フォルダに}
+    Poppler などのツールは、どの形でも必要です。単独アプリでは、MATLAB のコードのプラグインと \cmd{@chart fn=} は使えません
+  \end{vex}
+\end{frame}
+
+%=============================================================
+\section{使いかた}
+%=============================================================
+\contentsframe[{\narration{ここからは[*使いかた]です。
+  用意するものと全体の流れを見てから、台本の書き方に進みます。}
+  \aslcue{mark:1 act=nod}}]
+
+%=============================================================
+\begin{frame}{用意するもの：PDF と台本}
+  \narration{用意するのは二つです。
+    一つは[*スライドの PDF]です。PowerPoint や Keynote など、何で作ったスライドでも、PDF に書き出せば使えます。
+    もう一つは[*台本]です。PDF と同じフォルダに、同じ名前のテキストファイルを置きます。
+    アプリで PDF を選ぶと、台本も[*自動で読み込み]ます。}
+  \aslcue{mark:2 expr=thinking act=point}
+  \aslcue{mark:3 expr=happy act=nod}
+  \begin{scriptbox}[フォルダの中（例）]
+    lecture.pdf \hfill ← スライド\\
+    lecture\_script.md \hfill ← 台本（テキスト）
+  \end{scriptbox}
+  \begin{itemize}
+    \item \positive{スライドの PDF}：PowerPoint・Keynote・Google スライドなど、何で作っても PDF にすればよい
+    \item \positive{台本}：\cmd{<PDF 名>\_script.md}。メモ帳などで書けるテキスト。書き方は次のページから
+    \item アプリで PDF を選ぶと、台本も\positive{自動で読み込み}（\btn{開く…} で別のファイルも）
+    \item \TeX{} は要りません（\TeX{} で書く方法は付録）
+  \end{itemize}
+\end{frame}
+
+%=============================================================
+\begin{frame}{全体の流れ}
+  \narration{流れは三つです。
+    まず PDF を選んで[*画像化]します。つぎに[*書き出し]で、ビューワーの素材を作ります。
+    最後に[*プレゼンを始める]を押すと、発表の窓が開きます。}
+  \aslcue{mark:1 expr=neutral act=point}
+  \aslcue{mark:3 expr=happy act=wave}
+  \begin{enumerate}
+    \item \btn{① 画像化}：PDF の各ページを PNG にする
+    \item \btn{② 書き出し}：台本を読み、素材と \cmd{timeline.json} を作る
+    \item \btn{▶ プレゼンを始める}：発表の窓が開く（全画面）
+  \end{enumerate}
+  \vfill
+  \appshot[0.64\linewidth]{app-steps.png}
+  \refline{工程バーを押すと、その段階の処理が始まります。}
+\end{frame}
+
+%=============================================================
+\begin{frame}{台本の書き方（基本）}
+  \narration{台本は、VoicedSlide と同じマークダウンで書きます。
+    [*\# slide 2]でページを区切り、その下にセリフを書きます。
+    セリフの中で角かっことアスタリスクで囲んだ語が、ポインタの指す[*段階]になります。}
+  \aslcue{mark:2 expr=thinking act=point}
+  \begin{scriptbox}
+    \# slide 2\\
+    今日は[*画像復元]について説明します。\\
+    まず[*観測モデル]を立てます。
+  \end{scriptbox}
+  \begin{itemize}
+    \item \cmd{[*語]} 1 つが 1 つの\positive{段階}（Space／→ で送る）
+    \item \cmd{[*0.5,0.4]} で位置を直接、\cmd{[*-]} でポインタを消す
+    \item \cmd{@en} 以降は英語のセリフ（字幕・英語の音声用）
+  \end{itemize}
+\end{frame}
+
+%=============================================================
+\begin{frame}{台本の書き方（キャラクター）}
+  \narration{キャラクターの指示は、アットマークで始まる行に書きます。
+    [*@char|@char]でキャラクターと位置、[*@expr|@expr]で表情、
+    [*@say|@say]でスライドに入ったときのセリフを決めます。}
+  \aslcue{mark:1 expr=happy}
+  \begin{scriptbox}
+    \# slide 2\\
+    @char msip right scale=0.5\\
+    @expr happy\\
+    @say 今日の流れを見ていきましょう。 mode=both\\
+    今日は[*画像復元]について説明します。
+  \end{scriptbox}
+  \begin{itemize}
+    \item \cmd{@char}：どのキャラクターを、どこに（\cmd{left}／\cmd{right}／\cmd{0.8,1.0}）、どの大きさで
+    \item \cmd{@expr}：\cmd{neutral} \cmd{happy} \cmd{surprised} \cmd{thinking} \cmd{sad} \cmd{excited} \cmd{confused}
+      \cmd{mischievous} \cmd{shy} \cmd{proud} \cmd{oops}
+    \item \cmd{@say}：\cmd{mode=tts}（声）／\cmd{bubble}（吹き出し）／\cmd{both}
+  \end{itemize}
+\end{frame}
+
+%=============================================================
+\begin{frame}{段階ごとの演出}
+  \narration{段階ごとの演出は[*@cue|@cue]で書きます。
+    [*mark:1]なら、1 つ目の語に進んだときに起きます。
+    [*act=point]と書くと、キャラクターがその語を指さします。}
+  \aslcue{mark:2 expr=surprised act=point}
+  \begin{scriptbox}
+    まず[*観測モデル]を立て、つぎに[*正則化]で安定にします。\\
+    @cue mark:1 expr=thinking act=point\\
+    @cue mark:2 say="ここが肝心です" expr=surprised\\
+    @cue step:3 act=nod
+  \end{scriptbox}
+  \begin{itemize}
+    \item \cmd{mark:N}：N 番目の \cmd{[*語]} に進んだとき
+    \item \cmd{step:N}：印より先に段階を足す（\cmd{nSteps} が増える）
+    \item \cmd{act=}：\cmd{nod} \cmd{wave} \cmd{point} \cmd{bow} \cmd{tilt} \cmd{shrug} \cmd{jump} \cmd{spin}、体全体の \cmd{cheer} \cmd{hop} \cmd{wiggle} \cmd{pose}
+  \end{itemize}
+  \refline{\cmd{act=point} は、その段階のポインタの位置を指します。}
+\end{frame}
+
+%=============================================================
+\begin{frame}{グラフを段階的に出す}
+  \narration{グラフは[*@chart|@chart]で入れます。CSV の列を[*提案法]、[*従来法]のように段階で順に出します。
+    点にマウスを重ねると値が出て、凡例を押すと系列を消せます。}
+  \aslchar{msip}
+  \aslchart{id=psnr kind=line data=psnr-sweep.csv x=sigma y=提案法,従来法 build=series from=2 at=0.46,0.20,0.52,0.64 xlabel=ノイズの標準偏差 ylabel=PSNR title=復元の品質}
+  \aslcue{mark:2 expr=keen act=point}
+  \aslcue{mark:3 expr=excited act=hop}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{scriptbox}[台本の例]
+        @chart id=psnr kind=line\\
+        \ \ data=psnr-sweep.csv x=sigma\\
+        \ \ y=提案法,従来法\\
+        \ \ build=series from=2\\
+        \ \ at=0.46,0.20,0.52,0.64
+      \end{scriptbox}
+      \footnotesize
+      \begin{itemize}
+        \item \cmd{data=} CSV（1 行目が列名）か \cmd{fn=} MATLAB の関数
+        \item \cmd{build=series}：系列を段階で順に出す（\cmd{points} は点ごと）
+        \item 系列は \positive{提案法} と \positive{従来法}。点に触れると値、凡例で消す
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \phantom{グラフ}% ここに @chart のグラフが重なる
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\begin{frame}{背景とクイズで演出する}
+  \narration{スライドの外側には、[*@bg|@bg]で背景を敷けます。画像にカメラワークを付けたり、スライドを少し縮めて背景を見せたりできます。
+    [*@quiz|@quiz]で選択式の問題を出し、クリックか数字のキーで答えます。答えで次のスライドを変えることもできます。}
+  \aslchar{msip}
+  \asldirective{bg image=../../samples/plugins/example-theme/bg-gradient.png motion=zoom-in dur=30 margin=0.06}
+  \asldirective{quiz id=q1 q="背景を敷く @ 行は？" choices="@bg|@fg|@chart" answer=1 at=0.04,0.30,0.50 right="そのとおり！" wrong="おしい。@fg はスライドの上に重ねるほう"}
+  \aslcue{mark:1 expr=keen act=point}
+  \aslcue{mark:2 expr=mischievous act=wiggle}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{scriptbox}[台本の例]
+        @bg image=room.png\\
+        \ \ motion=zoom-in margin=0.06\\
+        @fg text="Q\&A" at=0.9,0.08\\
+        @quiz id=q1 q="単位は？"\\
+        \ \ choices="dB|\%|秒" answer=1\\
+        @branch on=q1 wrong=slide:7
+      \end{scriptbox}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \positive{@bg}：色・画像・動画。\cmd{motion=} でパン・チルト・ズーム、\cmd{margin=} で余白
+        \item \positive{@fg}：スライドの上に画像や文字
+        \item \positive{@quiz}：最後の段階の次に出る。\cmd{@branch} で答えによる行き先
+        \item 設定の「背景・前景」「クイズ・分岐」に既定値
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\begin{frame}{プラグインで広げる}
+  \narration{演出は[*プラグイン]として足されています。組み込みは、背景、キャラクター、グラフ、MATLAB の描画、クイズの 5 つです。
+    自分で足すこともできます。[*宣言だけ]のものは画像と JSON だけで、よく使う演出を一行で呼び出せます。
+    [*MATLAB のコード]のものは、発表中の出来事に応えて図を描き直せます。初めて使うときに確認が出ます。}
+  \aslcue{mark:1 expr=happy act=point}
+  \aslcue{mark:3 expr=proud act=cheer}
+  \begin{itemize}
+    \item 組み込みの\positive{プラグイン}：背景・前景 / キャラクター / グラフ / MATLAB の描画 / クイズ・分岐（「プラグイン」のタブに一覧）
+    \item \positive{宣言だけ}のプラグイン：\cmd{plugin.json} と画像だけ。\cmd{@theme title text="ようこそ"} のようにひな形を展開
+    \item \positive{MATLAB のコード}のプラグイン：\cmd{render}（書き出すときの絵）と \cmd{onEvent}（発表中の応答）。クイズの答えを数えて棒グラフにする見本 \cmd{live-poll}
+    \item 取り込みは「プラグイン」のタブの［取り込む…］。作り方は \cmd{PLUGINS.md}、ひな形は \cmd{asl.newPlugin}
+    \item \positive{安全のために}：ページの JS を持てるのは組み込みだけ。MATLAB のコードは許可したものだけ。配った資料の中のコードは実行しない
+  \end{itemize}
+\end{frame}
+
+%=============================================================
+\section{キャラクターと声}
+%=============================================================
+\contentsframe[{\narration{つぎは[*キャラクターと声]です。
+  選ぶだけでなく、自分で描くこともできます。}
+  \aslcue{mark:1 expr=excited act=spin}}]
+
+%=============================================================
+\begin{frame}{キャラクターを選ぶ・描く}
+  \narration{キャラクターは「キャラクター」のタブで選びます。
+    新しく描くを押すと、[*お絵かきパッド]が開きます。
+    からだ・あたま・目・口などを[*部品]ごとに描くと、表情やしぐさが自動で動きます。}
+  \aslcue{mark:1 expr=happy act=wave}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item 既成の「\positive{ミッピー}」（研究室のロゴが由来。顔は M・S・I・P）
+        \item \btn{✏️ 新しく描く…}：お絵かきパッド
+        \item 部品：からだ・あたま・目・口・まゆ・うで・おまけ
+        \item 下絵のガイド、ほかの部品を薄く重ねる、画像の取り込み
+        \item 右の「できあがり」で表情・しぐさ・口パクを確認
+        \item タブの\positive{性格}の欄で、相棒の口調をプロジェクトごとに変えられる
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \appshot[\linewidth]{app-draw.png}
+    \end{column}
+  \end{columns}
+  \refline{描いたキャラクターは、同期されないフォルダに保存されます。}
+\end{frame}
+
+%=============================================================
+\begin{frame}{キャラクター「ミッピー」}
+  \aslchar{msip}
+  \narration{既成のキャラクター、ミッピーを紹介します。
+    からだは研究室の[*ロゴ]のマークで、研究室のアニメーションと同じ動きで回ります。
+    顔は[*M・S・I・P の四つの文字|M]でできています。
+    [*いたずらっ子だけど憎めない]性格が、表情と相棒の口調に出ます。}
+  \aslcue{mark:1 act=spin expr=proud}
+  \aslcue{mark:2 expr=mischievous act=point}
+  \aslcue{mark:3 expr=shy say="…ほんとは恥ずかしがり屋なんだ。"}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \small
+      \begin{itemize}
+        \item からだ＝研究室の\positive{ロゴ}のマーク。研究室のアニメーションと同じ 16 コマで回る
+        \item 顔＝\positive{M}（まゆ）・\positive{S}（横にした 1 つの S が両目）・\positive{I}（鼻）・\positive{P}（口とベロ）
+        \item 右手に人差し指の\positive{杖}（指さしはこれで）。反対側にハートの\positive{しっぽ}
+        \item 性格は\positive{いたずらっ子だけど憎めない}。自信たっぷりに見えて、本当は恥ずかしがり屋
+        \item 表情：\cmd{mischievous} \cmd{shy} \cmd{proud} \cmd{oops}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \msipx[21mm]{brows_neutral}{eyes_open}{mouth_closed}{}{f00}\hspace{1mm}%
+      \msipx[21mm]{brows_sly}{eyes_open}{mouth_grin}{}{f05}\\[1mm]
+      \msipx[21mm]{brows_up}{eyes_side}{mouth_closed}{extra_blush}{f10}\hspace{1mm}%
+      \msipx[21mm]{brows_down}{eyes_open}{mouth_half}{extra_sweat}{f13}\\[0.5mm]
+      {\scriptsize ふつう／いたずら／照れ／しまった}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\begin{frame}{声を出す}
+  \narration{声は、役ごとに選びます。メインの声はスライドのセリフを読む声、サブの声は合いの手や質問の声です。
+    どちらも、発表の前に[*まとめて音声]にします。
+    口の動きは、音の大きさから作った包絡線で決めるので、音が出ない PC でも口が動きます。
+    Windows なら[*標準の音声]がそのまま使えます。}
+  \aslcue{mark:1 expr=thinking}
+  \begin{itemize}
+    \item \positive{メインの声}と\positive{サブの声}を、設定の「声（音声合成）」で別々に選べる（別の声にすると自然）
+    \item \btn{② 書き出し} のときに \cmd{@say}・\cmd{@cue say=} とナレーションをまとめて合成（2 回目からは使い回し）
+    \item Windows：標準音声／WinRT／Style-Bert-VITS2／\cmd{pyopenjtalk-plus}　　Linux・macOS：\cmd{pyopenjtalk} など
+    \item 口パクは\positive{包絡線}（50 Hz の音の大きさ）で動く
+    \item 合成した声を使った発表は、\positive{使った音声合成（エンジンと声の名前）}を画面の左下と開始の案内に表示
+  \end{itemize}
+  \aslcue{mark:2 expr=oops say="あ、ぼくの声、表示が要るんだった…"}
+  \begin{vnote}{公開するときの注意}
+    \cmd{pyopenjtalk} の声は HTS Voice「Mei」「NIT ATR503 M001」（名古屋工業大学、CC BY 3.0）が元です。
+    この声を含む動画や録音を公開するときは\alert{表示が必要}です（\cmd{CREDITS.md}）。アプリはこの表示を画面に自動で出します。
+  \end{vnote}
+\end{frame}
+
+%=============================================================
+\begin{frame}{メインとサブ（役と声）}
+  \narration{登場する人は、スライドのセリフを読む[*メイン]と、合いの手や質問を言う[*サブ]の 2 つの役です。
+    役ごとに、[*姿]を出すかどうかと、声を、別々に選べます。
+    この動画では、メインが男性の合成音声で読み、サブのミッピーが女性の声で話しています。
+    この動画のメインは[*姿を出さず|姿]、声だけです。声は作者本人の声ではなく、合成音声です。
+    メインの声は、[*自分で話す]、[*吹き込み]、[*音声合成]から選びます。
+    サブは、[*質問する]ようにもできます。}
+  \aslcue{mark:1 expr=neutral act=point}
+  \aslcue{mark:2 expr=proud act=raise say="サブはぼく、ミッピーだよ！"}
+  \aslcue{mark:8 expr=thinking act=raise say="質問です！これって、どういうことですか？"}
+  \begin{itemize}
+    \item \positive{メイン}（プレゼンター）：スライドのセリフを読む。読んでいる間、口が動く
+    \item \positive{サブ}（アシスタント）：\cmd{@say}・質問・相棒の返事を言う
+    \item \positive{姿}：出さない／マスコット／似顔絵（線画）／似顔絵（生成）を役ごとに。姿が無くても声だけ割り当てられる
+    \item メインの声：\positive{自分で話す}（キーで送る）／\positive{吹き込み}（VoicedSlide の録音）／\positive{音声合成}（読み終えたら次へ）
+    \item サブ：\positive{質問する}をオンにすると、数枚ごとに手を上げて質問（Ollama があれば内容に合わせて）
+  \end{itemize}
+  \begin{vex}{発表中のキーと言語}
+    \footnotesize
+    \btn{N} でメインの声、\btn{M} でサブの声の on／off。\btn{S} で字幕。
+    \btn{音声の言語}（日本語／English）で読むセリフを選びます（英語は \cmd{@en} 以降、\TeX{} では \cmd{\textbackslash narration[en]}）。
+  \end{vex}
+  \refline{登場する人のタブ。変えたら［② 書き出し］をやり直します。この資料のメインは姿を出さず、声（合成音声）だけです。}
+\end{frame}
+
+%=============================================================
+\begin{frame}{相棒（chat）}
+  \narration{「相棒」のタブで[*文字で話しかける]と、キャラクターが答えます。
+    今のスライドの題や本文を[*手がかり]にするので、見当はずれになりません。
+    マイクを使えば、名前で呼ばれたときや質問の形のときに答えます。}
+  \aslcue{mark:1 expr=happy}
+  \aslcue{mark:2 expr=surprised act=nod}
+  \begin{itemize}
+    \item 文字で話しかける → 発表の窓に\positive{吹き出しと声}で返事
+    \item 「難しい」→ 励ます、「よくわかった」→「さすが！」、テストに出る問題 → 一緒に悩む
+    \item \btn{🎙 マイクを聞き始める} → 声を聞き取って答える
+    \item 手がかり：今のスライドの題・本文・セリフ、直前の発言
+  \end{itemize}
+  \begin{vex}{すべてこの PC の中だけ}
+    文字起こしは \cmd{whisper.cpp}、返事は \cmd{Ollama}（\cmd{localhost} のみ）、声は PC の音声合成。
+    \alert{ネットワークには送りません}。会話の本文はログにも残しません。
+  \end{vex}
+  \refline{相棒（文字・マイクで答える）は MATLAB のアプリの発表窓だけ。HTML・.aslpres・PWA では使えません（書き出しで作ったサブの質問・@say・吹き出しは動きます）。}
+\end{frame}
+
+%=============================================================
+\section{発表する}
+%=============================================================
+\contentsframe[{\narration{最後に、[*発表する]ときの操作と、配布のしかた、学習の記録と修了証を説明します。}
+  \aslcue{mark:1 act=nod}}]
+
+%=============================================================
+\begin{frame}{発表中の操作}
+  \narration{発表の窓では、[*クリック]でも[*キー]でも送れます。
+    クリックか右矢印で次へ、右クリックか左矢印で前へ。
+    F で全画面、B で暗転、L でロゴの出し入れです。困ったら[*? キー|?]を押すと、キーの一覧が出ます。}
+  \aslcue{mark:1 expr=happy act=point}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item \btn{クリック} \btn{→} \btn{Space}：次の段階
+        \item \btn{右クリック} \btn{←}：前へ
+        \item \btn{ホイール}：前後に送る
+        \item \btn{Shift+→←}：スライド単位
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item \btn{Shift+クリック}：その場を指す
+        \item \btn{F} 全画面　\btn{Esc} 全画面をやめる
+        \item \btn{B} 暗転　\btn{L} ロゴ　\btn{P} ポインタを消す
+        \item \btn{N} 読み上げ　\btn{S} 字幕
+        \item \btn{Home} \btn{End}：最初・最後へ
+        \item \btn{?} \btn{H}：キー操作の一覧
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \refline{最初のクリック（かキー）まで、操作の案内が出ます。}
+\end{frame}
+
+%=============================================================
+\begin{frame}{配布する（MATLAB の無い PC で見せる）}
+  \narration{発表を[*配布用に書き出す]と、MATLAB の無い PC でも見せられます。
+    コンテンツファイルは[*専用ビューワー]で開き、ブラウザで開くフォルダや 1 ファイルの HTML も作れます。
+    どれもミッピーが動いて、声も出ます。相棒だけは MATLAB が要ります。}
+  \aslcue{mark:1 expr=excited act=jump}
+  \aslcue{mark:2 expr=proud act=point}
+  \begin{itemize}
+    \item \btn{📦 配布用に書き出し} → \cmd{dist/} に 3 つの形
+    \item \cmd{名前.aslpres}：コンテンツファイル。\positive{専用ビューワー}（PWA か MATLAB Compiler のアプリ）で開く
+    \item \cmd{名前\_web/}：フォルダ（\cmd{index.html} をダブルクリック）
+    \item \cmd{名前.html}：1 ファイル（メールや LMS で配る）
+  \end{itemize}
+  \begin{vex}{専用ビューワー}
+    \footnotesize
+    \positive{PWA}：ブラウザで \cmd{docs/pwa/} を開き、ファイルをドロップ。「アプリとしてインストール」でオフラインでも。\\
+    \positive{MATLAB Compiler}：\cmd{buildViewerApp} で \cmd{AnimatedSlideViewer}（MATLAB Runtime で動く）。\\
+    発表が何本もあるときは \cmd{asl.exportSite} で一覧の \cmd{index.html} と共通の \cmd{viewer/} を 1 つに。
+  \end{vex}
+  \refline{相棒 (chat) とマイクは MATLAB のアプリでだけ使えます。}
+\end{frame}
+
+%=============================================================
+\begin{frame}{学習の記録と修了証}
+  \narration{教材として配るときは、[*@course|@course]で科目を決めると、学生の答えを記録できます。
+    [*クイズ]に正解するまで先へ進めないようにもできます。
+    最後の[*@summary|@summary]のスライドで在籍番号を入れると、講師だけが読める[*修了証のコード]と、控えの PDF が出ます。
+    学生はコードを学務情報システムの小テストに貼り付けて提出します。では、問題です。}
+  \asldirective{course id=asl-tutorial title="AnimatedSlide入門（デモ）"}
+  \asldirective{quiz id=q2 q="修了証のコードを読めるのは？" choices="講師だけ|学生|だれでも" answer=1 at=0.04,0.30,0.50 right="正解！講師の秘密鍵で開きます" wrong="おしい。中身は講師だけが読めます"}
+  \aslcue{mark:1 expr=keen act=point}
+  \aslcue{mark:4 expr=proud act=raise}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{scriptbox}[台本の例]
+        @course id=dsp2026 title="信号処理"\\
+        @quiz id=q1 q="単位は？"\\
+        \ \ choices="dB|\%|秒" answer=1\\
+        …\\
+        @summary
+      \end{scriptbox}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \positive{@course}：在籍番号ごとに答えを記録（見ている PC の中だけ）
+        \item \positive{@summary}：課題の結果と\positive{修了証のコード}・控えの PDF
+        \item コードは講師の公開鍵で暗号化。\alert{書き換えは無効}
+        \item 講師は「プラグイン」のタブの \btn{修了証の鍵と集計…} で鍵を作る
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\begin{frame}{修了証のコード（デモ）}
+  \narration{これが[*まとめ]のスライドです。デモなので、ダミーの在籍番号、[*デモ ゼロゼロゼロイチ|DEMO-0001]を自動で入れます。
+    課題の結果と、修了証のコードが出ました。学生は[*コピー]して、提出先に貼り付けます。控えの PDF も保存できます。
+    この動画では、クイズの答えも自動で選んでいます。}
+  \asldirective{summary from=1 title="学習のまとめ（デモ）"}
+  \aslcue{mark:1 expr=happy act=nod}
+  \aslcue{mark:3 expr=proud act=point}
+  \vspace{2mm}
+  \begin{vex}{デモの設定（配る資料ではオフに）}
+    \footnotesize
+    設定の「学習の記録・修了証」の \btn{デモ用の在籍番号} と、「クイズ・分岐」の \btn{デモ: 代理モードで正しい選択肢を自動で選ぶ}。
+    在籍番号はまとめのときに聞く設定（\btn{在籍番号を聞くとき}）。この資料の鍵はデモ用で、集計はしません。
+  \end{vex}
+\end{frame}
+
+%=============================================================
+\begin{frame}{まとめ}
+  \aslchar{msip}
+  \narration{まとめです。
+    AnimatedSlide は、アプリそのものが[*発表の画面]になるビューワーです。
+    [*台本]に数行足すだけで、表情・しぐさ・声が付きます。
+    どうぞお試しください。ご清聴ありがとうございました。}
+  \aslexpr{proud}
+  \aslcue{mark:1 act=cheer expr=excited}
+  \aslcue{mark:2 expr=shy say="…ありがとうございました。"}
+  \begin{columns}[T]
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}
+        \item アプリそのものが\positive{発表の画面}（動画は書き出さない）
+        \item 台本に \cmd{@char} \cmd{@expr} \cmd{@say} \cmd{@cue} を足すだけ
+        \item キャラクターは選ぶ・\positive{自分で描く}
+        \item 声・聞き取り・相棒は\positive{すべて PC の中}
+      \end{itemize}
+      \vfill
+      {\footnotesize 素材と外部ツールの出所・表示義務は \cmd{CREDITS.md} をご覧ください。\\
+       この資料の動画の声: pyopenjtalk + HTS Voice「Mei」（名古屋工業大学 / MMDAgent Project Team、CC BY 3.0）\\
+       開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}
+    \end{column}
+    \begin{column}{0.30\textwidth}
+      \centering
+      \linkqr{https://github.com/msiplab/AnimatedSlide}\\[1mm]
+      {\scriptsize github.com/msiplab/\\AnimatedSlide}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\appendix
+\section{付録}
+%=============================================================
+\begin{frame}{付録：\TeX{} で書く（この資料の作り方）}
+  \narration{付録です。ここまでの使いかたは、PDF と台本のテキストだけでできます。
+    この資料は、スライドとセリフを一つのファイルで管理するために、TeX の beamer で書いています。
+    セリフは[*＼narration|narration]、キャラクターの演出は[*＼aslcue|aslcue]に書くと、
+    組版のときに PDF に埋め込まれ、アプリが読み込みます。}
+  \aslcue{mark:1 expr=thinking act=point}
+  \aslcue{mark:2 expr=excited act=spin}
+  \begin{scriptbox}[この資料の 1 フレーム]
+    \textbackslash begin\{frame\}\{発表中の操作\}\\
+    \ \ \textbackslash narration\{発表の窓では、[*クリック]でも送れます。\}\\
+    \ \ \textbackslash aslcue\{mark:1 expr=happy act=point\}\\
+    \ \ \textbackslash begin\{itemize\} … \textbackslash end\{itemize\}\\
+    \textbackslash end\{frame\}
+  \end{scriptbox}
+  \begin{itemize}
+    \item \TeX{} は\positive{任意}。PDF と台本（\cmd{.md}）で同じことができる
+    \item \cmd{\textbackslash usepackage\{aslnarration\}} を書く（\cmd{latex/} にあります）
+    \item \cmd{\textbackslash aslchar} \cmd{\textbackslash aslexpr} \cmd{\textbackslash aslsay} \cmd{\textbackslash aslcue} \cmd{\textbackslash aslchart}
+    \item \cmd{\textbackslash pointhere\{名前\}} で位置を記録し、セリフの \cmd{[*@名前]} で指す
+  \end{itemize}
+\end{frame}
+
+\end{document}

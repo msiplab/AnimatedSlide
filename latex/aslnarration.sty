@@ -1,0 +1,47 @@
+%%
+%% aslnarration.sty --- AnimatedSlide 用: beamer のフレームにセリフとキャラクターの指示を書き込む
+%%
+%% LuaLaTeX 専用。VoicedSlide の s2vnarration.sty の上に、AnimatedSlide の @ 行を書くための命令を足す。
+%% 組版すると、セリフも指示もページ番号つきで <jobname>.s2v と PDF の添付ファイルに書き出され、
+%% AnimatedSlide (asl.readTexNarration) が読み込む。PDF には表示されない。
+%%
+%% 使い方 (プリアンブル):  \usepackage{aslnarration}
+%%
+%%   \narration{セリフ}                  … このフレームのセリフ (日本語。s2vnarration.sty の命令)
+%%   \narration[en]{English}             … 英語のセリフ
+%%   \pointhere{名前}                    … この位置を記録する ([*@名前] で指す)
+%%
+%%   \aslchar{neko right scale=0.8}      … キャラクターと位置・大きさ      (@char)
+%%   \aslexpr{happy}                     … スライドに入った時の表情        (@expr)
+%%   \aslsay{こんにちは}                  … スライドに入った時のセリフ      (@say)
+%%   \aslsay[bubble]{こんにちは}          … 吹き出しだけ (tts / bubble / both)
+%%   \aslcue{mark:1 expr=thinking act=point}   … 段階ごとの表情・動作・セリフ (@cue)
+%%   \aslchart{id=psnr kind=line data=sweep.csv x=sigma y=psnr}  … グラフ   (@chart)
+%%   \asldirective{wait 1.5}             … そのほかの @ 行 (先頭の @ は書かない)
+%%
+%% セリフの中では AnimatedSlide のポインタ指定 ([*語]、[*読み|語]、[*@名前]、[*x,y]、[*-]) が使える。
+%% [*語] 1 つが 1 つの「段階」(Space で送る単位) になる。
+%% 命令はフレームの中のどこに書いてもよい。同じフレームに何個でも書ける (書いた順に扱う)。
+%%
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{aslnarration}[2026/10/16 AnimatedSlide narration and cues]
+\RequirePackage{iftex}
+\RequireLuaTeX
+\RequirePackage{s2vnarration}
+
+%% @ 行は言語 "asl" のセリフとして預ける (asl.readTexNarration が行ごとに取り出す)
+%% 環境変数 ASL_DROP_DIRECTIVES=1 のときは何も書かない (asl.exportForVoicedSlide。VoicedSlide は "asl" を日本語と読むため)
+\newif\ifasl@drop
+\ifnum\directlua{tex.sprint(os.getenv("ASL_DROP_DIRECTIVES") == "1" and 1 or 0)}=1 \asl@droptrue\fi
+\newcommand<>{\asldirective}[1]{\ifasl@drop\else\narration#2[asl]{@#1}\fi}
+\newcommand<>{\aslchar}[1]{\asldirective#2{char #1}}
+\newcommand<>{\aslexpr}[1]{\asldirective#2{expr #1}}
+\newcommand<>{\aslcue}[1]{\asldirective#2{cue #1}}
+\newcommand<>{\aslchart}[1]{\asldirective#2{chart #1}}
+\newcommand<>{\aslsay}[2][]{%
+  \ifx\relax#1\relax
+    \asldirective#3{say #2}%
+  \else
+    \asldirective#3{say #2 mode=#1}%
+  \fi}
+\endinput

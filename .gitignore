@@ -1,0 +1,56 @@
+# 講義資料 (著作権と容量のため管理しない)。samples/demo/demo.pdf は makeDemo が作る
+*.pdf
+
+# 利用者ごとのファイル (PDF と同じ場所に作られる)
+/*_script.md
+/*_script.csv
+/*_project.json
+/*_out/
+/out/
+samples/**/*_out/
+samples/**/*_project.json
+
+# 発表中の記録・一時ファイル
+*.jsonl
+
+# MATLAB
+*.asv
+*.mex*
+slprj/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# チュートリアル (beamer) の中間ファイルと書き出し (PDF は上の *.pdf で除外)
+docs/tutorial/*_out/
+docs/tutorial/*_project.json
+docs/tutorial/build.log
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.synctex.gz
+*.s2v
+
+# Python
+__pycache__/
+
+# MATLAB Compiler の出力
+/dist/
+
+# VoicedSlide は別のリポジトリ (隣の ../VoicedSlide か VOICEDSLIDE_ROOT)。ここには置かない
+/deps/
+!docs/tutorial/animatedslide-tutorial_project.json
+!docs/tutorial/animatedslide-tutorial-en_project.json
+!samples/demo/demo_project.json
+
+# 開発の引継ぎ資料は研究室のアドオン SlideLab に置く
+CLAUDE.md
+CLAUDE.local.md

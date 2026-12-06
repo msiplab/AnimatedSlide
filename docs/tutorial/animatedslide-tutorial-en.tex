@@ -1,0 +1,633 @@
+%%
+%% Introduction to AnimatedSlide --- tutorial for beginners (beamer, English version)
+%%
+%% 組版       latexmk animatedslide-tutorial-en.tex
+%% 上演する   AnimatedSlideApp("docs/tutorial/animatedslide-tutorial-en.tex")
+%% 動画にする addpath docs/tutorial; makeTutorialVideo(Lang="en")
+%%            (設定は animatedslide-tutorial-en_project.json: 英語の声 Kokoro・音声と字幕の言語 English。
+%%             読み方は animatedslide-tutorial-en_dict.csv の lang = en の行)
+%%
+%% 日本語版 animatedslide-tutorial.tex と同じ構成 (内容を変えたら両方を直す)。
+%% セリフは \narration[en]{…} だけに書き、[*語] はスライドの英語の語を指す。
+%% キャラクターの演出 (\aslchar / \aslexpr / \aslsay / \aslcue) の段階 mark:N は日本語版と同じ。
+%%
+\documentclass[11pt]{beamer}
+\usepackage{animatedslidetutorial}
+\usepackage{aslnarration}
+
+% 英語版の決まり文句 (スタイルの日本語を差し替える)
+\renewcommand{\contentsframe}[1][]{%
+  \begin{frame}{Contents}
+    #1%
+    \tableofcontents[currentsection]
+  \end{frame}}
+\renewenvironment{scriptbox}[1][Script example]{%
+  \begin{exampleblock}{#1}\ttfamily\footnotesize}{\end{exampleblock}}
+
+\title[Introduction to AnimatedSlide]{Introduction to AnimatedSlide}
+\subtitle{A live presentation viewer where a character moves with your slides}
+\author[Shogo Muramatsu]{Shogo Muramatsu}
+\institute[Niigata University]{Electrical and Information Engineering Program, Faculty of Engineering, Niigata University\\Anime and Visual Media Resources Sciences Program,\\Graduate School of Integrated Arts and Sciences, Niigata University}
+\date[October 2026]{October 2026\\[1mm]{\footnotesize App version: 0.33.0 (2026-10-30)}}
+
+\begin{document}
+
+%=============================================================
+\begin{frame}
+  \narration[en]{Welcome to Introduction to AnimatedSlide.
+    This app is a viewer for live presentations, in which a [*character] moves, speaks and answers questions next to your slides.
+    This tutorial itself can be presented with AnimatedSlide.}
+  \aslchar{msip}
+  \aslexpr{proud}
+  \aslsay{I'm Mippy! I'll be your guide today!}
+  \aslcue{mark:1 act=spin expr=mischievous}
+  {\centering\tiny\itshape\color{msipwarmdark} The main's voice is synthesized (Kokoro, am\_michael), not the author's.\par}   % 英語版は表紙の行が多く、注記を下に置くと始めの字幕が重なったので、題の上に
+  \vspace{-2mm}
+  \titlepage
+\end{frame}
+
+%=============================================================
+\section{Introduction}
+%=============================================================
+\contentsframe[{\narration[en]{Here is today's outline.
+  First, the [*Introduction]: what this app can do and what you need.
+  Then [*How to use] it, the [*Character and voice], and finally [*Presenting].}
+  \aslchar{msip}
+  \aslexpr{neutral}
+  \aslcue{mark:1 act=nod}}]
+
+%=============================================================
+\begin{frame}{What is AnimatedSlide?}
+  \aslchar{msip}
+  \narration[en]{The inputs are the [*slide PDF|Slide PDF] and a [*script|Script] with the narration. The script is just a text file.
+    AnimatedSlide does not export a video; the app itself becomes the [*presentation screen|Presentation screen].
+    When the presenter advances the slides with the keys, the character reacts on the spot.
+    You can also create [*files to distribute|Files to distribute] to show on PCs without MATLAB, and recorded videos.}
+  \aslexpr{neutral}
+  \aslcue{mark:1 expr=thinking act=point}
+  \aslcue{mark:3 expr=happy act=point}
+  \centering
+  \begin{tikzpicture}[font=\small,>=Stealth,
+      box/.style={draw=msipmain,fill=msipmainlight,rounded corners,align=center,minimum height=9mm,text width=25mm},
+      app/.style={draw=msipmain,fill=msipmain,text=white,rounded corners,align=center,minimum height=16mm,text width=28mm,font=\bfseries},
+      outbox/.style={draw=msipcool,fill=msipcoollight,rounded corners,align=center,minimum height=9mm,text width=32mm,inner ysep=2pt}]
+    \node[box] (pdf) {Slide PDF};
+    \node[box,below=4mm of pdf] (txt) {Script\\{\scriptsize text (\texttt{.md})}};
+    \node[app,right=8mm of $(pdf.east)!.5!(txt.east)$] (app) {\mbox{AnimatedSlide}\\{\normalfont\scriptsize MATLAB app}};
+    \node[outbox,right=8mm of app,yshift=12mm] (live) {Presentation screen\\{\scriptsize the character moves}};
+    \node[outbox,right=8mm of app] (dist) {Files to distribute\\{\scriptsize browser, PWA}};
+    \node[outbox,right=8mm of app,yshift=-12mm] (mp4) {Recording (MP4)\\{\scriptsize also for VoicedSlide}};
+    \draw[->,thick,msipmain] (pdf) -- (app);
+    \draw[->,thick,msipmain] (txt) -- (app);
+    \draw[->,thick,msipcool] (app) -- (live);
+    \draw[->,thick,msipcool] (app) -- (dist);
+    \draw[->,thick,msipcool] (app) -- (mp4);
+  \end{tikzpicture}
+  \vskip2mm
+  \raggedright
+  \begin{itemize}
+    \item No video export: the app \positive{shows it on the spot}. You speak in your own voice and advance with the keys
+    \item The sister app \positive{VoicedSlide} makes videos. The script format (\cmd{\# slide N}, \cmd{[*word]}) is shared
+  \end{itemize}
+\end{frame}
+
+%=============================================================
+\begin{frame}{What it can do}
+  \narration[en]{It can do five things.
+    It shows a [*character|Character] over your slides. It points to words with a [*pointer|Pointer] as they are read.
+    It speaks the lines with a [*voice|Voice]. It reveals a [*chart|Chart] step by step.
+    And it becomes a [*companion|Companion] that answers when you talk to it.}
+  \aslcue{mark:1 expr=happy act=hop}
+  \aslcue{mark:3 expr=excited act=wiggle}
+  \begin{columns}[T]
+    \begin{column}{0.62\textwidth}
+      \begin{itemize}
+        \item \positive{Character}: expressions, gestures, speech bubbles
+        \item \positive{Pointer}: points to the words of the narration as they are read
+        \item \positive{Voice}: reads the lines aloud, and the mouth moves
+        \item \positive{Chart}: shows CSV data or MATLAB results step by step
+        \item \positive{Companion}: answers when you talk to it (all on this PC)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \centering\msip[34mm]\\[1mm]{\scriptsize The character Mippy}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\begin{frame}{What you need}
+  \narration[en]{Here is what you need: [*MATLAB], the same [*toolboxes|Toolboxes] as VoicedSlide, and [*Poppler] to convert PDFs to images.
+    To use voices or the companion, add [*Ollama] or whisper.cpp. You can add any of them later.}
+  \aslcue{mark:2 expr=thinking}
+  \begin{itemize}
+    \item \positive{MATLAB} R2023b or later (tested on R2026b)
+    \item Toolboxes: Audio / Signal Processing / Image Processing / Text Analytics
+    \item \positive{SlideCore} (shared components; the neighboring folder \cmd{../SlideCore}, bundled in the MATLAB Drive copy)
+    \item \positive{Poppler} (\cmd{pdftoppm}) or Photoshop: converts PDFs to images
+  \end{itemize}
+  \begin{vex}{Optional (you can add them later)}
+    \cmd{Ollama} (companion replies) / \cmd{whisper.cpp} (speech recognition) /
+    speech synthesis (Windows voices, \cmd{pyopenjtalk}, \cmd{Kokoro} for English) / \cmd{ffmpeg} (recording) /
+    \TeX{} (only to write the materials in \TeX{}; see the appendix)
+  \end{vex}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Installing: with or without MATLAB}
+  \narration[en]{There are three ways to install the app.
+    If you have MATLAB, just double-click the [*toolbox] file.
+    If you do not have MATLAB, use the installer of the [*standalone app]; the free MATLAB Runtime is installed with it.
+    If you [*just watch] a presentation, you need nothing; it opens in a web browser.}
+  \aslcue{mark:1 expr=happy act=point}
+  \aslcue{mark:2 expr=thinking act=point}
+  \aslcue{mark:3 act=nod}
+  \begin{itemize}
+    \itemsep2mm
+    \item With MATLAB: double-click the \positive{toolbox} \cmd{AnimatedSlide-<version>.mltbx} → \cmd{AnimatedSlideApp}
+    \item Without MATLAB: the \positive{standalone app} (\cmd{AnimatedSlideInstaller}; it also installs the free MATLAB Runtime) → AnimatedSlide in the Start menu
+    \item To \positive{just watch} a talk: install nothing (a single HTML file or the PWA)
+  \end{itemize}
+  \begin{vex}{Installers are in a shared folder prepared by whoever distributes the app}
+    Tools such as Poppler are needed in every form. The standalone app cannot run MATLAB-code plugins or \cmd{@chart fn=}
+  \end{vex}
+\end{frame}
+
+%=============================================================
+\section{How to use}
+%=============================================================
+\contentsframe[{\narration[en]{From here on is [*How to use] it.
+  We look at what to prepare and the overall workflow, then move on to writing the script.}
+  \aslcue{mark:1 act=nod}}]
+
+%=============================================================
+\begin{frame}{What to prepare: a PDF and a script}
+  \narration[en]{You prepare two things.
+    One is the [*slide PDF]. Slides made with anything, such as PowerPoint or Keynote, can be used once exported to PDF.
+    The other is the [*script]. Put a text file with the same name in the same folder as the PDF.
+    When you choose the PDF in the app, the script is [*loaded automatically|loaded] too.}
+  \aslcue{mark:2 expr=thinking act=point}
+  \aslcue{mark:3 expr=happy act=nod}
+  \begin{scriptbox}[In the folder (example)]
+    lecture.pdf \hfill ← slides\\
+    lecture\_script.md \hfill ← narration (text)
+  \end{scriptbox}
+  \begin{itemize}
+    \item \positive{The slide PDF}: made with anything (PowerPoint, Keynote, Google Slides, …); just export it to PDF
+    \item \positive{The script}: \cmd{<PDF name>\_script.md}, a plain text file. How to write it is on the next pages
+    \item When you choose the PDF in the app, the script is \positive{loaded automatically} (\btn{Open…} for another file)
+    \item \TeX{} is not needed (writing in \TeX{}: see the appendix)
+  \end{itemize}
+\end{frame}
+
+%=============================================================
+\begin{frame}{The overall workflow}
+  \narration[en]{The workflow has three steps.
+    First, choose the PDF and convert it to [*Images]. Next, [*Export] creates the materials for the viewer.
+    Finally, press [*Start presenting] to open the presentation window.}
+  \aslcue{mark:1 expr=neutral act=point}
+  \aslcue{mark:3 expr=happy act=wave}
+  \begin{enumerate}
+    \small
+    \item \btn{① Images}: turns each page of the PDF into a PNG
+    \item \btn{② Export}: reads the script; makes the materials and \cmd{timeline.json}
+    \item \btn{▶ Start presenting}: opens the presentation window
+  \end{enumerate}
+  \vfill
+  \centering\appshot[0.5\linewidth]{app-steps-en.png}
+  \refline{Press a stage on the step bar to run that stage.}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Writing the script (basics)}
+  \narration[en]{The script is written in Markdown, the same as VoicedSlide.
+    Separate the pages with [*\# slide 2], and write the lines below it.
+    Words enclosed in square brackets with an asterisk become the [*steps|step] that the pointer points to.}
+  \aslcue{mark:2 expr=thinking act=point}
+  \begin{scriptbox}
+    \# slide 2\\
+    Today we look at [*image restoration].\\
+    First, we set up the [*observation model].
+  \end{scriptbox}
+  \begin{itemize}
+    \item One \cmd{[*word]} is one \positive{step} (advance with Space or →)
+    \item \cmd{[*0.5,0.4]} points to a position directly; \cmd{[*-]} hides the pointer
+    \item Lines after \cmd{@en} are the English narration (for subtitles and an English voice)
+  \end{itemize}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Writing the script (the character)}
+  \narration[en]{Instructions for the character are written on lines that start with an at sign.
+    [*@char|@char] sets the character and its position, [*@expr|@expr] the expression,
+    and [*@say|@say] the line spoken when the slide appears.}
+  \aslcue{mark:1 expr=happy}
+  \begin{scriptbox}
+    \# slide 2\\
+    @char msip right scale=0.5\\
+    @expr happy\\
+    @say Let's look at today's plan. mode=both\\
+    Today we look at [*image restoration].
+  \end{scriptbox}
+  \begin{itemize}
+    \item \cmd{@char}: which character, where (\cmd{left} / \cmd{right} / \cmd{0.8,1.0}), and how large
+    \item \cmd{@expr}: \cmd{neutral} \cmd{happy} \cmd{surprised} \cmd{thinking} \cmd{sad} \cmd{excited} \cmd{confused}
+      \cmd{mischievous} \cmd{shy} \cmd{proud} \cmd{oops}
+    \item \cmd{@say}: \cmd{mode=tts} (voice) / \cmd{bubble} (speech bubble) / \cmd{both}
+  \end{itemize}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Effects for each step}
+  \narration[en]{Effects for each step are written with [*@cue|@cue].
+    With [*mark:1], it happens when you advance to the first word.
+    If you write [*act=point], the character points to that word.}
+  \aslcue{mark:2 expr=surprised act=point}
+  \begin{scriptbox}
+    First set up the [*observation model], then stabilize it with [*regularization].\\
+    @cue mark:1 expr=thinking act=point\\
+    @cue mark:2 say="This is the key point" expr=surprised\\
+    @cue step:3 act=nod
+  \end{scriptbox}
+  \begin{itemize}
+    \item \cmd{mark:N}: when you advance to the N-th \cmd{[*word]}
+    \item \cmd{step:N}: adds steps beyond the markers (\cmd{nSteps} grows)
+    \item \cmd{act=}: \cmd{nod} \cmd{wave} \cmd{point} \cmd{bow} \cmd{tilt} \cmd{shrug} \cmd{jump} \cmd{spin}, and for the whole body \cmd{cheer} \cmd{hop} \cmd{wiggle} \cmd{pose}
+  \end{itemize}
+  \refline{\cmd{act=point} points to the position of the pointer at that step.}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Revealing a chart step by step}
+  \narration[en]{Charts are added with [*@chart|@chart]. The CSV columns, such as [*Proposed] and [*Conventional], are revealed one by one, step by step.
+    Hover over a point to see its value, and click the legend to hide a series.}
+  \aslchar{msip}
+  \aslchart{id=psnr kind=line data=psnr-sweep-en.csv x=sigma y=Proposed,Conventional build=series from=2 at=0.46,0.20,0.52,0.64 xlabel="Noise standard deviation" ylabel=PSNR title="Restoration quality"}
+  \aslcue{mark:2 expr=keen act=point}
+  \aslcue{mark:3 expr=excited act=hop}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{scriptbox}
+        @chart id=psnr kind=line\\
+        \ \ data=psnr-sweep-en.csv\\
+        \ \ x=sigma\\
+        \ \ y=Proposed,Conventional\\
+        \ \ build=series from=2\\
+        \ \ at=0.46,0.20,0.52,0.64
+      \end{scriptbox}
+      \scriptsize
+      \begin{itemize}
+        \item \cmd{data=} a CSV (first row = names) or \cmd{fn=} a MATLAB function
+        \item \cmd{build=series}: one series per step (\cmd{points}: per point)
+        \item Series: \positive{Proposed} and \positive{Conventional}. Hover for values; click the legend to hide
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \phantom{chart}% the @chart graph is drawn here
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Backgrounds and quizzes}
+  \narration[en]{Outside the slide, [*@bg|@bg] lays down a background. You can add camera work to an image, or shrink the slide a little to show the background.
+    [*@quiz|@quiz] asks a multiple-choice question, answered by clicking or with the number keys. The answer can even change the next slide.}
+  \aslchar{msip}
+  \asldirective{bg image=../../samples/plugins/example-theme/bg-gradient.png motion=zoom-in dur=30 margin=0.06}
+  \asldirective{quiz id=q1 q="Which @ line lays down a background?" choices="@bg|@fg|@chart" answer=1 at=0.04,0.30,0.50 right="That's right!" wrong="Close. @fg is drawn on top of the slide."}
+  \aslcue{mark:1 expr=keen act=point}
+  \aslcue{mark:2 expr=mischievous act=wiggle}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{scriptbox}
+        @bg image=room.png\\
+        \ \ motion=zoom-in margin=0.06\\
+        @fg text="Q\&A" at=0.9,0.08\\
+        @quiz id=q1 q="Unit?"\\
+        \ \ choices="dB|\%|s" answer=1\\
+        @branch on=q1 wrong=slide:7
+      \end{scriptbox}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \positive{@bg}: a color, image or video. \cmd{motion=} pans, tilts and zooms; \cmd{margin=} leaves a margin
+        \item \positive{@fg}: images or text on top of the slide
+        \item \positive{@quiz}: appears after the last step. \cmd{@branch} sets where to go by the answer
+        \item Defaults are in the settings (Background, Quiz)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Extending with plugins}
+  \narration[en]{These effects are added as [*plugins|Plugins]. Five are built in: background, character, chart, MATLAB drawing, and quiz.
+    You can add your own, too. A [*declaration-only] plugin needs only images and JSON, and calls a frequently used effect in one line.
+    A [*MATLAB-code] plugin can redraw figures in response to events during the presentation. You are asked to confirm the first time it is used.}
+  \aslcue{mark:1 expr=happy act=point}
+  \aslcue{mark:3 expr=proud act=cheer}
+  \begin{itemize}
+    \item Built-in \positive{Plugins}: background and foreground / character / chart / MATLAB drawing / quiz and branch (listed on the Plugins tab)
+    \item A \positive{declaration-only} plugin: just \cmd{plugin.json} and images. Expands a template, e.g. \cmd{@theme title text="Welcome"}
+    \item A \positive{MATLAB-code} plugin: \cmd{render} (the picture at export) and \cmd{onEvent} (responses during the talk). Sample \cmd{live-poll} counts quiz answers into a bar chart
+    \item Import on the Plugins tab with \btn{Import…}. How to write one: \cmd{PLUGINS.md}; a skeleton: \cmd{asl.newPlugin}
+    \item \positive{For safety}: only built-in plugins have page scripts; MATLAB code runs only after you allow it; code inside distributed files never runs
+  \end{itemize}
+\end{frame}
+
+%=============================================================
+\section{Character and voice}
+%=============================================================
+\contentsframe[{\narration[en]{Next is the [*Character and voice].
+  You can not only choose a character but also draw your own.}
+  \aslcue{mark:1 expr=excited act=spin}}]
+
+%=============================================================
+\begin{frame}{Choosing or drawing a character}
+  \narration[en]{Choose the figures on the Cast tab.
+    Press Draw new to open the [*drawing pad].
+    If you draw each [*part], such as the body, head, eyes and mouth, the expressions and gestures move automatically.}
+  \aslcue{mark:1 expr=happy act=wave}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \small
+      \begin{itemize}
+        \item The built-in \positive{Mippy} (based on the lab's logo; its face is M, S, I and P)
+        \item \btn{✏️ Draw new…}: opens the \positive{drawing pad}
+        \item Each \positive{part}: body, head, eyes, mouth, brows, arms, extras
+        \item Guides, faint overlay of the other parts, image import
+        \item Check expressions, gestures and lip sync in the preview
+        \item The \positive{Personality} box changes the companion's tone per project
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \appshot[\linewidth]{app-tab2-en.png}
+    \end{column}
+  \end{columns}
+  \refline{Characters you draw are saved in a folder that is not synchronized.}
+\end{frame}
+
+%=============================================================
+\begin{frame}{The character Mippy}
+  \aslchar{msip}
+  \narration[en]{Let me introduce the built-in character, Mippy.
+    Its body is the lab's [*logo] mark, and it spins with the same motion as the lab's animation.
+    Its face is made of [*the four letters M, S, I and P|M].
+    Its [*mischievous but lovable|Mischievous but lovable] personality shows in its expressions and in the companion's tone.}
+  \aslcue{mark:1 act=spin expr=proud}
+  \aslcue{mark:2 expr=mischievous act=point}
+  \aslcue{mark:3 expr=shy say="...Actually, I'm a little shy."}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \small
+      \begin{itemize}
+        \item Body = the lab's \positive{logo} mark. It spins in the same 16 frames as the lab's animation
+        \item Face = \positive{M} (brows), \positive{S} (one sideways S makes both eyes), \positive{I} (nose), \positive{P} (mouth and tongue)
+        \item A staff with a pointing finger in its right hand (it points with this), a heart-tipped \positive{tail}
+        \item \positive{Mischievous but lovable}; looks confident, but is actually shy
+        \item Expressions: \cmd{mischievous} \cmd{shy} \cmd{proud} \cmd{oops}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \msipx[21mm]{brows_neutral}{eyes_open}{mouth_closed}{}{f00}\hspace{1mm}%
+      \msipx[21mm]{brows_sly}{eyes_open}{mouth_grin}{}{f05}\\[1mm]
+      \msipx[21mm]{brows_up}{eyes_side}{mouth_closed}{extra_blush}{f10}\hspace{1mm}%
+      \msipx[21mm]{brows_down}{eyes_open}{mouth_half}{extra_sweat}{f13}\\[0.5mm]
+      {\scriptsize neutral / mischievous / shy / oops}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Giving it a voice}
+  \narration[en]{Voices are chosen per role: the main voice reads the slides, the sub voice says the asides and questions.
+    Both are [*synthesized] before the presentation.
+    The mouth moves with an envelope made from the loudness, so it moves even on PCs without sound.
+    For English, the [*Kokoro] voice runs on your PC without a GPU.}
+  \aslcue{mark:1 expr=thinking}
+  \begin{itemize}
+    \item The \positive{main voice} and the \positive{sub voice} are set separately in Settings > Voice (different voices sound natural)
+    \item At \btn{② Export}, all \cmd{@say}, \cmd{@cue say=} lines and the narration are \positive{synthesized} (reused from the second time)
+    \item English: \positive{Kokoro} (28 voices, on this PC). Japanese: Windows voices / WinRT / Style-Bert-VITS2 / \cmd{pyopenjtalk}
+    \item The mouth moves with an \positive{envelope} (loudness at 50 Hz)
+    \item A talk with synthesized voices shows \positive{the speech synthesis used (engine and voice)} at the lower left and on the start screen
+  \end{itemize}
+  \aslcue{mark:2 expr=oops say="Oh, my voice needs a credit line..."}
+  \begin{vnote}{Before publishing}
+    The \cmd{pyopenjtalk} voices are based on HTS Voice "Mei" and "NIT ATR503 M001" (Nagoya Institute of Technology, CC BY 3.0).
+    Videos or recordings with these voices \alert{need attribution} (\cmd{CREDITS.md}); the app shows it on screen.
+    Kokoro (Apache-2.0) needs no attribution.
+  \end{vnote}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Main and sub (roles and voices)}
+  \narration[en]{There are two roles: the [*main|Main] reads the slide narration, and the [*sub|Sub] says the asides and questions.
+    For each role you choose the [*figure|Figure] and the voice separately.
+    In this video, the main reads with a synthesized male voice, and Mippy, the sub, talks with a female voice.
+    In this video the main has [*no figure|Figure], only a voice. The voice is synthesized, not the author's.
+    The main voice is one of [*speak yourself|Speak yourself], [*recorded takes|Recorded takes] or [*synthesized|Synthesized].
+    The sub can also [*ask questions|Ask questions].}
+  \aslcue{mark:1 expr=neutral act=point}
+  \aslcue{mark:2 expr=proud act=raise say="The sub is me, Mippy!"}
+  \aslcue{mark:8 expr=thinking act=raise say="Question! What does this mean?"}
+  \begin{itemize}
+    \small
+    \item \positive{Main} (presenter): reads the slide narration; the mouth moves while reading
+    \item \positive{Sub} (assistant): says \cmd{@say} lines, questions and companion replies
+    \item \positive{Figure}: none / mascot / portrait (line art) / portrait (generated), per role. A voice can be assigned without a figure
+    \item Main voice: \positive{Speak yourself} (advance with keys) / \positive{Recorded takes} (VoicedSlide) / \positive{Synthesized} (goes on after reading)
+    \item Sub: turn on \positive{Ask questions} to raise a hand every few slides (fitted to the content if Ollama is available)
+  \end{itemize}
+  \begin{vex}{Keys and language}
+    \footnotesize
+    \btn{N} toggles the main voice, \btn{M} the sub voice, \btn{S} the subtitles.
+    \btn{Audio language} (Japanese / English) chooses the narration (English goes after \cmd{@en}; in \TeX{}, \cmd{\textbackslash narration[en]}).
+  \end{vex}
+  \refline{Cast tab. After changing it, run ② Export again. In this tutorial the main has no figure, only a synthesized voice.}
+\end{frame}
+
+%=============================================================
+\begin{frame}{The companion (chat)}
+  \narration[en]{On the Companion tab, [*type|Type] to talk, and the character answers.
+    It uses the title and text of the current slide as [*clues|Clues], so its answers stay on topic.
+    With a microphone, it answers when called by name or when you ask a question.}
+  \aslcue{mark:1 expr=happy}
+  \aslcue{mark:2 expr=surprised act=nod}
+  \begin{itemize}
+    \item \positive{Type} to talk → it replies in the presentation window with a \positive{speech bubble and voice}
+    \item "It's hard" → encouragement; "I got it" → "Great!"; an exam question → it thinks along with you
+    \item \btn{🎙 Start listening} → it listens and answers
+    \item \positive{Clues}: the title, text and narration of the current slide, and what was just said
+  \end{itemize}
+  \begin{vex}{Everything stays on this PC}
+    Speech recognition with \cmd{whisper.cpp}, replies with \cmd{Ollama} (\cmd{localhost} only), voices from the PC's speech synthesis.
+    \alert{Nothing is sent over the network}. The conversation is not written to the log.
+  \end{vex}
+  \refline{The companion (answering text and the microphone) works only in the MATLAB app's presentation window, not in HTML, .aslpres or the PWA (the sub's questions, @say and bubbles made at export still work).}
+\end{frame}
+
+%=============================================================
+\section{Presenting}
+%=============================================================
+\contentsframe[{\narration[en]{Finally, the operations for [*Presenting], how to distribute, and the learning record and certificate.}
+  \aslcue{mark:1 act=nod}}]
+
+%=============================================================
+\begin{frame}{Operations during the talk}
+  \narration[en]{In the presentation window, you can advance with a [*Click] or a [*key|→].
+    A click or the right arrow goes forward; a right-click or the left arrow goes back.
+    F toggles full screen, B blanks the screen, and L shows or hides the logo. If you get stuck, press the [*? key|?] to see the list of keys.}
+  \aslcue{mark:1 expr=happy act=point}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item \btn{Click} \btn{→} \btn{Space}: next step
+        \item \btn{Right-click} \btn{←}: back
+        \item \btn{Wheel}: forward and back
+        \item \btn{Shift+→←}: by slide
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item \btn{Shift+click}: point there
+        \item \btn{F} full screen \btn{Esc} leave full screen
+        \item \btn{B} blank \btn{L} logo \btn{P} hide pointer
+        \item \btn{N} reading \btn{S} subtitles
+        \item \btn{Home} \btn{End}: first / last
+        \item \btn{?} \btn{H}: list of keys
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \refline{Until the first click (or key), a guide to the controls is shown.}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Distributing (showing on PCs without MATLAB)}
+  \narration[en]{If you [*export for distribution|Export for distribution], the presentation can be shown on PCs without MATLAB.
+    The content file opens in the [*dedicated viewer], and you can also create a folder to open in a browser or a single HTML file.
+    In every form, Mippy moves and speaks. Only the companion needs MATLAB.}
+  \aslcue{mark:1 expr=excited act=jump}
+  \aslcue{mark:2 expr=proud act=point}
+  \begin{itemize}
+    \item \btn{📦 Export for distribution} → three forms in \cmd{dist/}
+    \item \cmd{name.aslpres}: the content file. Opens in the \positive{dedicated viewer} (the PWA or a MATLAB Compiler app)
+    \item \cmd{name\_web/}: a folder (double-click \cmd{index.html})
+    \item \cmd{name.html}: a single file (send by e-mail or post on an LMS)
+  \end{itemize}
+  \begin{vex}{The dedicated viewer}
+    \footnotesize
+    \positive{PWA}: open \cmd{docs/pwa/} in a browser and drop the file. Install it as an app to use it offline.\\
+    \positive{MATLAB Compiler}: \cmd{buildViewerApp} makes \cmd{AnimatedSlideViewer} (runs on MATLAB Runtime).\\
+    For many talks, \cmd{asl.exportSite} makes an \cmd{index.html} list with one shared \cmd{viewer/}.
+  \end{vex}
+  \refline{The companion (chat) and the microphone work only in the MATLAB app.}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Learning record and certificate}
+  \narration[en]{When you hand it out as teaching material, [*@course|@course] records the students' answers.
+    You can also stop students until they answer a [*quiz] correctly.
+    On the [*@summary|@summary] slide at the end, a student enters a student ID and gets a [*certificate code|certificate code] that only the teacher can read, and a PDF copy.
+    The student pastes the code into the quiz of the school system. Now, a question.}
+  \asldirective{course id=asl-tutorial title="Introduction to AnimatedSlide (demo)"}
+  \asldirective{quiz id=q2 q="Who can read the certificate code?" choices="Only the teacher|The student|Anyone" answer=1 at=0.04,0.30,0.50 right="Right! It opens with the teacher's private key" wrong="Close. Only the teacher can read it"}
+  \aslcue{mark:1 expr=keen act=point}
+  \aslcue{mark:4 expr=proud act=raise}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{scriptbox}[Script example]
+        @course id=dsp2026 title="Signals"\\
+        @quiz id=q1 q="Unit?"\\
+        \ \ choices="dB|\%|s" answer=1\\
+        …\\
+        @summary
+      \end{scriptbox}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \positive{@course}: records answers per student ID (on the viewer's PC only)
+        \item \positive{@summary}: task results, the \positive{certificate code} and a PDF copy
+        \item The code is encrypted with the teacher's public key; \alert{edits make it invalid}
+        \item The teacher makes the keys with \btn{Certificate keys \& results…} on the Plugins tab
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\begin{frame}{The certificate code (demo)}
+  \narration[en]{This is the [*summary|Summary] slide. As this is a demo, a dummy student ID, [*demo zero zero zero one|DEMO-0001], is typed automatically.
+    The task results and the certificate code appear. The student [*copies|Copy] it and pastes it into the submission page. A PDF copy can be saved too.
+    In this video the quiz answers are also chosen automatically.}
+  \asldirective{summary from=1 title="Summary (demo)"}
+  \aslcue{mark:1 expr=happy act=nod}
+  \aslcue{mark:3 expr=proud act=point}
+  \vspace{2mm}
+  \begin{vex}{Demo settings (turn them off for real material)}
+    \footnotesize
+    \btn{Demo student ID (typed automatically)} under ``Learning record \& certificate'' and \btn{Demo: choose the correct answer automatically when the character reads} under ``Quizzes \& branching''.
+    The student ID is asked at the summary (\btn{When to ask for the student ID}). The key of this material is a demo key; nothing is collected.
+  \end{vex}
+\end{frame}
+
+%=============================================================
+\begin{frame}{Summary}
+  \aslchar{msip}
+  \narration[en]{To sum up, AnimatedSlide is a viewer in which the app itself becomes the [*presentation screen|presentation].
+    Just add a few lines to the [*script] to give it expressions, gestures and a voice.
+    Please give it a try. Thank you for listening.}
+  \aslexpr{proud}
+  \aslcue{mark:1 act=cheer expr=excited}
+  \aslcue{mark:2 expr=shy say="...Thank you very much."}
+  \begin{columns}[T]
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}
+        \item The app itself is the \positive{presentation screen} (no video export)
+        \item Just add \cmd{@char} \cmd{@expr} \cmd{@say} \cmd{@cue} to the \positive{script}
+        \item Choose a character or \positive{draw your own}
+        \item Voice, listening and the companion all run \positive{on your PC}
+      \end{itemize}
+      \vfill
+      {\footnotesize For the sources, licenses and attributions of materials and tools, see \cmd{CREDITS.md}.\\
+       The voice in the video of this tutorial: Kokoro-82M (af\_heart, Apache-2.0)\\
+       Developed with MATLAB Agentic Toolkit and Claude Code.}
+    \end{column}
+    \begin{column}{0.30\textwidth}
+      \centering
+      \linkqr{https://github.com/msiplab/AnimatedSlide}\\[1mm]
+      {\scriptsize github.com/msiplab/\\AnimatedSlide}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%=============================================================
+\appendix
+\section{Appendix}
+%=============================================================
+\begin{frame}{Appendix: writing in \TeX{} (how this tutorial is made)}
+  \narration[en]{This is the appendix. Everything so far can be done with just a PDF and a plain-text script.
+    This tutorial is written in TeX beamer to manage the slides and the narration in one file.
+    Write the narration with the [*narration] command and the character's directions with the [*aslcue] command;
+    they are embedded in the PDF when typesetting, and the app reads them.}
+  \aslcue{mark:1 expr=thinking act=point}
+  \aslcue{mark:2 expr=excited act=spin}
+  \begin{scriptbox}[One frame of this tutorial]
+    \textbackslash begin\{frame\}\{Operations during the talk\}\\
+    \ \ \textbackslash narration[en]\{You can advance with a [*click].\}\\
+    \ \ \textbackslash aslcue\{mark:1 expr=happy act=point\}\\
+    \ \ \textbackslash begin\{itemize\} … \textbackslash end\{itemize\}\\
+    \textbackslash end\{frame\}
+  \end{scriptbox}
+  \begin{itemize}
+    \item \TeX{} is \positive{optional}. A PDF and a script (\cmd{.md}) do the same
+    \item Write \cmd{\textbackslash usepackage\{aslnarration\}} (in \cmd{latex/})
+    \item \cmd{\textbackslash aslchar} \cmd{\textbackslash aslexpr} \cmd{\textbackslash aslsay} \cmd{\textbackslash aslcue} \cmd{\textbackslash aslchart}
+    \item \cmd{\textbackslash pointhere\{name\}} records a position; \cmd{[*@name]} in the narration points to it
+  \end{itemize}
+\end{frame}
+
+\end{document}

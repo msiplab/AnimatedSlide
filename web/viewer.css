@@ -1,0 +1,132 @@
+:root { --pc: #e53935; --hudbg: rgba(0,0,0,0.55); --font: "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Hiragino Sans", sans-serif; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; font-family: var(--font); }
+#root { position: fixed; inset: 0; background: #000; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* 続けてのタップで拡大しない・長押しで文字を選ばない */
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; background: #000; overflow: hidden; }
+#stage > * { position: absolute; left: 0; top: 0; }
+#slide { width: 1920px; height: 1080px; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+#pointer { width: 1920px; height: 1080px; pointer-events: none; }
+#charts, #chars, #bubbles { width: 1920px; height: 1080px; pointer-events: none; }
+/* グラフ (asl-chart.js) */
+.chart-box { transition: opacity 0.4s; font-family: "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Hiragino Sans", sans-serif; }
+.chart-bg { fill: rgba(255,255,255,0.92); stroke: #008855; stroke-width: 2; }
+.chart-grid { stroke: #dde3df; stroke-width: 1; }
+.chart-axis { stroke: #333; stroke-width: 2; }
+.chart-tick { font-size: 20px; fill: #444; }
+.chart-label { font-size: 24px; fill: #222; }
+.chart-title { font-size: 28px; fill: #008855; font-weight: bold; }
+.chart-series { transition: opacity 0.3s; }
+/* パラメータの切り替え (@chart param= values=)。グラフの枠の上に出す */
+.chart-param { position: absolute; right: 0; top: -54px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: rgba(255,255,255,0.94);
+               border: 2px solid #008855; border-radius: 12px; font-size: 24px; color: #222; }
+.chart-param button { font-size: 20px; min-width: 40px; height: 36px; border: 1px solid #008855; border-radius: 8px; background: #fff; color: #008855; cursor: pointer; }
+.chart-param button:disabled { opacity: 0.3; cursor: default; }
+.chart-param .chart-param-value { min-width: 150px; text-align: center; font-weight: bold; color: #005533; }
+.chart-param input[type=range] { width: 180px; accent-color: #008855; cursor: pointer; }
+.chart-line { transition: stroke-dashoffset 0.9s ease-out; }
+.chart-pt, .chart-bar { transition: opacity 0.35s, transform 0.5s cubic-bezier(.2,1.4,.4,1); transform-box: fill-box; transform-origin: center; cursor: crosshair; }
+.chart-bar { transform-origin: bottom; }
+.chart-legend-item { fill: rgba(255,255,255,0.6); stroke: #ccc; cursor: pointer; }
+.chart-legend-item:hover { fill: #e6f3ee; }
+.chart-legend-text { font-size: 22px; fill: #222; pointer-events: none; }
+.chart-tip { display: none; position: absolute; transform: translate(-50%, -100%); background: rgba(20,30,25,0.9); color: #fff; font-size: 22px; padding: 6px 12px; border-radius: 8px; white-space: nowrap; pointer-events: none; }
+.char-root { filter: drop-shadow(0 10px 8px rgba(0,0,0,0.22)); }   /* 浮いて見えるように、輪郭に沿った薄い影も */
+#subtitle { left: 50%; transform: translateX(-50%); width: auto; max-width: 72%; right: auto; bottom: 110px; top: auto; text-align: center; font-size: 34px; line-height: 1.35; color: #fff; background: rgba(0,0,0,0.55); border-radius: 10px; padding: 8px 20px; white-space: pre-line; pointer-events: none; }
+#subtitle:empty { display: none; }
+#hud { left: auto; right: 24px; top: auto; bottom: 18px; display: flex; gap: 18px; align-items: center; padding: 8px 16px; background: var(--hudbg); color: #eee; border-radius: 10px; font-size: 22px; opacity: 1; transition: opacity 0.5s; pointer-events: auto; }
+#hud.hidden { opacity: 0; pointer-events: none; }
+#hudSlide { cursor: pointer; }
+/* 段階の丸はクリックでその段階へ (0.36.0)。押しやすいように周りに余白 (見た目の大きさは同じ) */
+#hudSteps .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #666; margin-left: 5px; cursor: pointer; box-sizing: content-box; border: 4px solid transparent; background-clip: padding-box; margin: -4px -4px -4px 1px; }
+#hudSteps .dot:hover { background: #9fe3bd; }
+#hudSteps .dot.on:hover { background: #7fe0aa; }
+#hudSteps .dot.on { background: #4fd18a; }
+#logo { height: 76px; width: auto; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+#logo.on { opacity: var(--logo-op, 0.75); }
+/* 使った音声合成 (エンジンと声・モデル) の明示。発表画面の隅に常に出す */
+#ttsCredit { box-sizing: border-box; left: 12px; top: auto; bottom: 6px; max-width: 46%; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; color: #ddd; background: rgba(0,0,0,0.45); padding: 3px 10px; border-radius: 6px; pointer-events: none; }
+/* overflow-wrap: anywhere = 声のモデルの名前 (builtin_20261028_1405_e160_s4320 など) のような長い語も帯の幅で折り返す (0.31.5。前は黒帯からスライドにはみ出した) */
+#ttsCredit.top { top: 72px; bottom: auto; left: 12px; }   /* 左上の ? ボタン (ブラウザ版) の下に (前は右に置いていたが、窓が小さいと重なった) */
+#ttsCredit:empty { display: none; }
+#black { width: 100%; height: 100%; background: #000; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+#black.on { opacity: 1; pointer-events: auto; }
+#start { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); cursor: pointer; }
+#start.hidden { display: none; }
+#start .box { background: rgba(20,24,22,0.92); color: #fff; padding: 48px 72px; border-radius: 18px; text-align: center; border: 2px solid #008855; max-width: 1600px; box-sizing: border-box; }
+#start .t { font-size: 44px; font-weight: bold; color: #4fd18a; margin-bottom: 14px; }
+#start .m { font-size: 34px; margin-bottom: 20px; }
+#start .k { font-size: 20px; color: #bbb; }
+#start .c { font-size: 18px; color: #9fd8b8; margin: -6px auto 16px; max-width: 1400px; line-height: 1.4; }   /* 音声合成と似顔絵の表示は長いので折り返す (幅の上限が無く、枠が舞台より広がって左右が切れた) */
+#start .c:empty { display: none; }
+#start .h { font-size: 18px; color: #ffd27a; margin-top: 18px; max-width: 1400px; line-height: 1.4; }   /* ページに書いたまま出す: Teams のプレビューなどでスクリプトが動かなくても読める */
+/* キー操作の一覧 (? / H) */
+#help { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); cursor: pointer; }
+#help.hidden { display: none; }
+#help .box { background: rgba(20,24,22,0.94); color: #fff; padding: 36px 56px; border-radius: 18px; border: 2px solid #008855; max-width: 1600px; box-sizing: border-box; }
+#help .t { font-size: 38px; font-weight: bold; color: #4fd18a; margin-bottom: 18px; text-align: center; }
+#help table { border-collapse: collapse; font-size: 26px; }
+#help th { text-align: left; font-weight: normal; color: #9fd8b8; padding: 5px 32px 5px 0; white-space: nowrap; }
+#help td { padding: 5px 0; }
+#help .c { font-size: 18px; color: #bbb; margin-top: 18px; text-align: center; line-height: 1.4; }
+#help .c:empty { display: none; }
+/* ブラウザ版だけ: 左上の「?」(マウスだけで使う人向け)。MATLAB の発表窓では隠す */
+#helpBtn { position: fixed; left: 12px; top: 10px; z-index: 60; width: 38px; height: 38px; font-size: 22px; font-weight: bold; line-height: 1; border-radius: 50%;
+           border: 1px solid rgba(255,255,255,0.35); background: rgba(0,0,0,0.35); color: #fff; cursor: pointer; opacity: 0.35; transition: opacity .15s; }
+#helpBtn:hover { opacity: 1; }
+#helpBtn.off { display: none; }
+:fullscreen #helpBtn { opacity: 0; }
+:fullscreen #helpBtn:hover { opacity: 1; }
+/* 左右の矢印 (0.31.0。タッチ・マウス): 左右の端の上下の真ん中 (位置は viewer.js の placeNav)。ふだんはマウスでは隠し、タッチの端末では薄く、
+   さわる・動かすとはっきり (nav-awake)。吹き出しが出ている間はもっと薄く (nav-quiet)。始める前・録画の間は出さない (nav-off) */
+.navbtn { position: fixed; z-index: 55; width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,0.35);
+          background: rgba(0,0,0,0.35); color: #fff; font-size: 40px; line-height: 46px; text-align: center; cursor: pointer;
+          opacity: 0; pointer-events: none; transition: opacity .25s; -webkit-tap-highlight-color: transparent; }
+#root.nav-touch .navbtn { opacity: 0.3; pointer-events: auto; }
+#root.nav-awake .navbtn { opacity: 0.85; pointer-events: auto; }
+#root.nav-quiet .navbtn { opacity: 0.12; }
+#root.nav-quiet.nav-awake .navbtn { opacity: 0.6; }
+.navbtn:hover { opacity: 1 !important; }
+/* 右上の小さなボタン (ブラウザ版だけ): 全画面・字幕・メインの声。PWA は右上の #fsBtn がある所に ⛶ を出さず、その下に並ぶ。
+   左上は ? と音声合成の表示 (ロゴが左下のとき) があるので右に置く */
+.toolbtn { position: fixed; right: 12px; z-index: 60; width: 38px; height: 38px; padding: 0; font-size: 18px; line-height: 1; border-radius: 50%;
+           border: 1px solid rgba(255,255,255,0.35); background: rgba(0,0,0,0.35); color: #fff; cursor: pointer; opacity: 0.35; transition: opacity .15s;
+           -webkit-tap-highlight-color: transparent; }
+#toolFs { top: 10px; } #toolSub { top: 56px; } #toolNarr { top: 100px; } #toolPause { top: 144px; } #toolLang { top: 188px; font-size: 12px; } #toolRate { top: 232px; font-size: 12px; } #toolLoop { top: 276px; font-size: 16px; }
+#toolLoop.on { opacity: 0.95; border-color: #00a86b; background: rgba(0,168,107,0.35); }   /* リピート再生が on (0.45.0) */
+#toolList { top: 320px; font-size: 18px; }
+/* スライドの一覧 (0.46.0。設定の slideOverview が on のとき、T キー・右上の ▦)。舞台の画素 (1920 × 1080 を縮めて映す) で置く */
+#overview { width: 100%; height: 100%; box-sizing: border-box; padding: 24px 40px 30px; background: #0a0e0c; color: #fff; z-index: 5; cursor: default; display: flex; flex-direction: column; }
+#overview.hidden { display: none; }
+#overview .x { position: absolute; right: 36px; top: 16px; width: 48px; height: 48px; line-height: 48px; text-align: center; font-size: 28px; color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 50%; cursor: pointer; }
+#overview .x:hover { background: rgba(255,255,255,0.15); }
+#root.ov-on .toolbtn, #root.ov-on .navbtn, #root.ov-on #pauseMark, #root.ov-on #helpBtn { display: none; }
+#overview .t { font-size: 30px; font-weight: bold; color: #4fd18a; margin-bottom: 14px; flex: none; white-space: nowrap; overflow: hidden; }
+#overview .t span { font-size: 20px; font-weight: normal; color: #bbb; }
+#ovGrid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 14px; }
+.ov-item { position: relative; flex: none; overflow: hidden; background: #000; border-radius: 6px; cursor: pointer; }
+.ov-item img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.ov-item::after { content: ""; position: absolute; inset: 0; border-radius: 6px; outline: 3px solid rgba(255,255,255,0.18); outline-offset: -3px; pointer-events: none; }
+.ov-item .n { position: absolute; left: 0; bottom: 0; z-index: 1; min-width: 34px; padding: 2px 8px; font-size: 20px; text-align: center; color: #fff; background: rgba(0,0,0,0.7); border-top-right-radius: 6px; pointer-events: none; }
+.ov-item.cur .n { background: #008855; font-weight: bold; }
+.ov-item:hover::after { outline-color: rgba(159,227,189,0.9); }
+.ov-item.sel::after { outline: 5px solid #4fd18a; outline-offset: -5px; }
+.ov-item.locked { opacity: 0.35; cursor: not-allowed; }
+/* 一時停止中の印 (0.42.0) */
+#pauseMark { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 61; padding: 6px 18px; border-radius: 18px;
+             background: rgba(0,0,0,0.6); color: #fff; font-size: 18px; pointer-events: none; white-space: nowrap; }
+#pauseMark.hidden { display: none; }
+.toolbtn:hover { opacity: 1; }
+.toolbtn.off { display: none; }
+#root.nav-off .navbtn, #root.nav-off .toolbtn { display: none; }
+:fullscreen .toolbtn { opacity: 0; }
+:fullscreen .toolbtn:hover { opacity: 1; }
+.char { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.char img { position: absolute; left: 0; top: 0; }
+#chars .char-group { transition: transform 0.08s linear; }
+.bubble { position: absolute; max-width: 560px; padding: 18px 26px; background: #fff; color: #222; border: 3px solid #008855; border-radius: 22px; font-size: 34px; line-height: 1.35; box-shadow: 0 6px 18px rgba(0,0,0,0.35); opacity: 0; transition: opacity 0.2s; }
+.bubble.on { opacity: 1; }
+.bubble::after { content: ""; position: absolute; width: 0; height: 0; border: 18px solid transparent; }
+.bubble.tail-left::after { left: -34px; top: 40%; border-right-color: #008855; }
+.bubble.tail-right::after { right: -34px; top: 40%; border-left-color: #008855; }
+.bubble.tail-br::after, .bubble.tail-bl::after { top: auto; bottom: -34px; border-top-color: #008855; }
+.bubble.tail-br::after { right: 44px; left: auto; }
+.bubble.tail-bl::after { left: 44px; right: auto; }

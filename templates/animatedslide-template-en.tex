@@ -1,0 +1,81 @@
+%%
+%% AnimatedSlide template, English (beamer + narration and character directions)
+%%
+%% How to use
+%%   1. Copy this file to your own folder and rename it (e.g. lecture.tex)
+%%   2. In the AnimatedSlide app, open this tex with [Choose…]; the app typesets it and reads it
+%%      (the app tells LaTeX where aslnarration.sty and s2vnarration.sty are, so it compiles wherever you copy it)
+%%      In this folder you can also run  latexmk animatedslide-template-en.tex  (latexmkrc gives the location)
+%%   3. Settings tab: Audio language = English, Subtitle language = English
+%%   4. (1) Images -> (2) Export -> Start presenting
+%%
+%% Syntax
+%%   \narration[en]{text}          … narration of this frame (English). [*word] is a "step" that points at that word on the slide
+%%   \pointhere{name}              … records this position; [*@name] in the narration points at it
+%%   \aslchar{msip right}          … character and position (right / left / center / outright / x,y), scale=0.4 for size
+%%   \aslexpr{happy}               … expression on entering the slide
+%%   \aslsay[bubble]{Hello}        … what the character says on entering the slide (tts = voice / bubble = balloon / both)
+%%   \aslcue{mark:1 expr=thinking act=point}  … expression and gesture per step (point = the cane points at the word)
+%%   \aslchart{id=… kind=line data=…csv x=… y=…}  … chart (CSV or a MATLAB function; see "Charts" in the manual)
+%%
+%% TeX is optional. A PDF (made with PowerPoint etc.) plus a text script (template_script_en.md) does the same.
+%%
+\documentclass[11pt]{beamer}          % for 16:9 use [11pt,aspectratio=169] (leave the right side free for the character)
+\usepackage{aslnarration}             % narration (\narration) and character directions (\aslchar etc.)
+\setbeamertemplate{navigation symbols}{}
+
+\title{Title of the talk}
+\subtitle{Subtitle}
+\author{Your name}
+\institute{Affiliation}
+\date{\today}
+
+\begin{document}
+
+%-------------------------------------------------------------
+\begin{frame}
+  \narration[en]{I will talk about the [*Title].}
+  \aslchar{msip}                      % character (the built-in MSIP; your own drawing by its id)
+  \aslexpr{happy}
+  \aslsay[bubble]{Nice to meet you!}
+  \titlepage
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Outline}
+  \narration[en]{Today I will first explain the [*Background], then the [*Method], and finally the [*Results].}
+  \aslcue{mark:1 expr=thinking act=point}
+  \aslcue{mark:3 expr=happy act=nod}
+  \begin{enumerate}
+    \item Background
+    \item Method
+    \item Results
+  \end{enumerate}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Method}
+  \narration[en]{The observation is modeled [*@model]by this equation. It contains [*noise], so [*regularization] stabilizes the solution.}
+  \aslcue{mark:1 act=point}
+  \aslcue{mark:3 expr=surprised say="This is important!"}
+  \[ \mathbf{y} = \mathbf{H}\pointhere{model}\mathbf{x} + \mathbf{n} \]
+  \begin{itemize}
+    \item Observation with noise
+    \item Stabilized by regularization
+  \end{itemize}
+  % To build a chart step by step (put the CSV next to the tex):
+  % \aslchart{id=psnr kind=line data=sweep.csv x=sigma y=Proposed,Conventional build=series from=1 at=0.52,0.30,0.44,0.55}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Summary}
+  \narration[en]{That's the [*Summary]. Thank you for your attention.}
+  \aslexpr{proud}
+  \aslcue{mark:1 act=wave}
+  \begin{itemize}
+    \item Point 1
+    \item Point 2
+  \end{itemize}
+\end{frame}
+
+\end{document}

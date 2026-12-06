@@ -1,0 +1,16 @@
+{
+  "id": "cast",
+  "name": "キャラクター",
+  "version": "1.0.0",
+  "description": "キャラクターを舞台に置き、@char / @expr / @say (スライドに入った時) と @cue (段階)、MATLAB の act / say で動かす。@ 行の読み込みと声の合成は本体 (asl.buildSteps / asl.preSynthesize)",
+  "directives": [],
+  "layer": "character",
+  "order": 10,
+  "matlab": "",
+  "page": {
+    "js": [
+      "page.js"
+    ],
+    "css": []
+  }
+}

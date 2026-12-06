@@ -1,0 +1,164 @@
+{
+  "id": "course",
+  "name": "学習の記録・修了証",
+  "version": "1.0.0",
+  "description": "@course で科目を決めて在籍番号を聞き、クイズの答えを記録する。@summary のスライドで学習のまとめ・まとめテストの点数・修了証のコード (講師の公開鍵で暗号化) と控えの PDF を出す",
+  "directives": [
+    "course",
+    "summary"
+  ],
+  "layer": "overlay",
+  "order": 65,
+  "matlab": "aslCoursePlugin",
+  "page": {
+    "js": [
+      "cert.js",
+      "page.js"
+    ],
+    "css": [
+      "page.css"
+    ]
+  },
+  "settings": [
+    {
+      "name": "courseAskId",
+      "label": "在籍番号を聞くとき",
+      "kind": "dropdown2",
+      "items": [
+        "始め (続きから再開できる)",
+        "まとめのとき"
+      ],
+      "values": [
+        "start",
+        "summary"
+      ],
+      "default": "start",
+      "tip": "台本に @course があるとき。記録は見ている PC の中だけに残します。まとめのときに聞くと、それまでの記録をその在籍番号に移します"
+    },
+    {
+      "name": "courseInOrder",
+      "label": "順に見ないと先へ進めない",
+      "kind": "check",
+      "default": true,
+      "tip": "先のスライドへ飛べません (行ったことのあるスライドへは行けます)。まとめのスライドまで全部見て、課題に正解すると修了証のコードが出ます"
+    },
+    {
+      "name": "courseMinSec",
+      "label": "1 枚を見る時間の下限 (秒)",
+      "kind": "number",
+      "limits": [
+        0,
+        600
+      ],
+      "default": 0,
+      "tip": "初めて見るスライドは、この秒数がたつまで次のスライドへ進めません (段階は送れます)。0 なら制限なし。キャラクターが読む資料は［読み終えるまで先に進めない］も使えます"
+    },
+    {
+      "name": "courseIdPattern",
+      "label": "在籍番号の形 (正規表現)",
+      "kind": "text",
+      "default": "",
+      "tip": "打ち間違いを防ぎます。例 ^[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]$ (大文字にしてから比べます)。空なら英数字と - だけ"
+    },
+    {
+      "name": "courseConfirmId",
+      "label": "在籍番号を 2 回入れる (確認)",
+      "kind": "check",
+      "default": false,
+      "tip": "打ち間違いで他の人の番号にならないように、在籍番号の欄を 2 つ出し、同じときだけ始めます。2 つ目の欄には前回の番号を入れておきません"
+    },
+    {
+      "name": "courseDemoId",
+      "label": "デモ用の在籍番号 (自動で入れる)",
+      "kind": "text",
+      "default": "",
+      "tip": "チュートリアルなどのデモ・録画用。入れておくと、在籍番号の欄にこの番号を打って自動で始めます (例 DEMO-0001)。学生に配る資料では空にしてください"
+    },
+    {
+      "name": "certKeyFile",
+      "label": "修了証の公開鍵 (.json)",
+      "kind": "file",
+      "filter": "*.json",
+      "default": "",
+      "tip": "［修了証の鍵を作る…］で作った公開鍵のファイル (…_public.json)。秘密鍵は選ばないでください"
+    },
+    {
+      "name": "certCourse",
+      "label": "コードに入れる: 科目と資料の印",
+      "kind": "check",
+      "default": true,
+      "tip": "科目の id と、問題の並びから作る印 (違う資料・版のコードを見分ける)"
+    },
+    {
+      "name": "certScore",
+      "label": "コードに入れる: まとめテストの点数",
+      "kind": "check",
+      "default": false,
+      "tip": "正解の数・問題の数・合格の点。手元 (ページ) で採点した点は書き換えられるので、成績には学務情報システムの小テストの点を使ってください"
+    },
+    {
+      "name": "certTime",
+      "label": "コードに入れる: 日時",
+      "kind": "check",
+      "default": true,
+      "tip": "コードを作った日時 (分まで)"
+    },
+    {
+      "name": "certTasks",
+      "label": "コードに入れる: 課題ごとの回数と正誤",
+      "kind": "check",
+      "default": false,
+      "tip": "問題 1 つにつき 1 バイト (コードが 1.6 文字ずつ長くなる)"
+    },
+    {
+      "name": "certDuration",
+      "label": "コードに入れる: 学習の時間",
+      "kind": "check",
+      "default": true,
+      "tip": "始めてからコードを作るまでの分"
+    },
+    {
+      "name": "certSeen",
+      "label": "コードに入れる: 見たスライドの枚数",
+      "kind": "check",
+      "default": true,
+      "tip": "見た枚数とまとめまでの枚数 (2 バイト)"
+    },
+    {
+      "name": "certName",
+      "label": "コードに入れる: 氏名",
+      "kind": "check",
+      "default": false,
+      "tip": "氏名も聞きます (個人情報なので、要らなければ入れない)"
+    },
+    {
+      "name": "courseSubmitHow",
+      "label": "修了証の提出の仕方",
+      "kind": "dropdown2",
+      "items": [
+        "コードを小テストに貼る",
+        "控えの PDF をメールに添付"
+      ],
+      "values": [
+        "paste",
+        "pdf"
+      ],
+      "default": "paste",
+      "tip": "まとめの案内とボタンの並びが変わります。PDF のときは［控えの PDF を保存］を先に出し、提出先の名前 (空なら「講師宛てのメール」) に添付してもらいます"
+    },
+    {
+      "name": "courseSubmitUrl",
+      "label": "提出先の URL",
+      "kind": "text",
+      "default": "",
+      "tip": "まとめのスライドに［提出先を開く］を出します (https だけ)。台本の @course submit= が優先"
+    },
+    {
+      "name": "courseSubmitName",
+      "label": "提出先の名前",
+      "kind": "text",
+      "default": "",
+      "tip": "まとめの案内に出す提出先 (例: Teams の課題の小テスト、講師のアドレス宛てのメール)。空なら「学務情報システムの小テスト」(PDF のときは「講師宛てのメール」)"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>AnimatedSlide ビューワー</title>
+<link rel="stylesheet" href="viewer.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#008855">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="pwa.css">
+<script>window.ASL_DEFER = true;</script>
+<link rel="stylesheet" href="plugins/scene/page.css">
+<link rel="stylesheet" href="plugins/live/page.css">
+<link rel="stylesheet" href="plugins/quiz/page.css">
+<link rel="stylesheet" href="plugins/course/page.css">
+</head>
+<body>
+<div id="open">
+  <div class="panel">
+    <img class="logo" src="icon-192.png" alt="">
+    <h1>AnimatedSlide ビューワー</h1>
+    <p class="sub">発表のファイル (.aslpres) をここにドロップするか、選んでください</p>
+    <div class="big">📦 ここにドロップ</div>
+    <button id="openPick">ファイルを選ぶ…</button>
+    <input id="openInput" type="file" accept=".aslpres,application/zip,application/x-aslpres">
+    <div class="url"><input id="openUrl" placeholder="または .aslpres の URL"><button id="openUrlBtn">開く</button></div>
+    <div id="openStatus" class="st"></div>
+    <div class="foot">クリック / → / Space で次へ、← で前へ、<b>F か右上の ⛶ で全画面</b> (Esc で戻る)、O で別のファイルを開く。<br>
+      すべてこのブラウザの中だけで動きます (ファイルはどこにも送られません)。
+      このページは AnimatedSlide (MSIP Lab, 新潟大学) の一部です。</div>
+  </div>
+</div>
+<button id="fsBtn" title="全画面 (F)。Esc で戻る">⛶</button>
+<div id="root">
+  <div id="stage">
+    <img id="slide" alt="" draggable="false">
+    <svg id="pointer" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <defs>
+        <radialGradient id="dotGrad">
+          <stop offset="0%" stop-color="#fff" stop-opacity="0.95"/>
+          <stop offset="35%" stop-color="var(--pc)" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="var(--pc)" stop-opacity="0"/>
+        </radialGradient>
+        <mask id="spotMask">
+          <rect x="0" y="0" width="1920" height="1080" fill="#fff"/>
+          <ellipse id="spotHole" cx="-999" cy="-999" rx="0" ry="0" fill="#000"/>
+        </mask>
+      </defs>
+      <rect id="spotShade" x="0" y="0" width="1920" height="1080" fill="#000" opacity="0" mask="url(#spotMask)"/>
+      <g id="ptr" opacity="0"></g>
+    </svg>
+    <div id="charts"></div>
+    <div id="chars"></div>
+    <div id="bubbles"></div>
+    <div id="subtitle"></div>
+    <img id="logo" alt="" draggable="false">
+    <div id="ttsCredit"></div>
+    <div id="hud"><span id="hudSlide"></span><span id="hudSteps"></span><span id="hudMic"></span></div>
+    <div id="black"></div>
+    <div id="start">
+      <div class="box">
+        <div class="t">AnimatedSlide</div>
+        <div class="m" data-i18n="startMsg">クリックして始めます</div>
+        <div class="c" id="startCredit"></div>
+        <div class="k" data-i18n="startKeys">クリック / → / Space で次へ &nbsp;&nbsp; 右クリック / ← で前へ &nbsp;&nbsp; ホイールでも送れます<br>
+          Shift+クリックでポインタ &nbsp; Shift+←→ でスライド &nbsp; F 全画面 &nbsp; B 暗転 &nbsp; L ロゴ &nbsp; Esc 全画面をやめる<br>
+          <b>? か H でキー操作の一覧</b></div>
+        <div class="h" id="startHelp" data-i18n="startHelp">動かない・音が出ないときは、ブラウザ (Edge・Chrome・Safari) で開き直してください。Teams のファイルは、名前の右の［…］から、PC は［開く］→［アプリで開く］、スマホは［コピーを送信］→ Edge</div>
+      </div>
+    </div>
+    <div id="pauseMark" class="hidden"></div>
+    <div id="overview" class="hidden"><div class="x" id="ovClose">✕</div><div class="t" id="ovTitle" data-i18n="ovTitle">スライドの一覧 &nbsp; <span>クリックか、矢印で選んで Enter でそのスライドへ &nbsp; Esc / T / ✕ で閉じる</span></div><div id="ovGrid"></div></div>
+    <div id="help" class="hidden">
+      <div class="box">
+        <div class="t" data-i18n="helpTitle">キー操作</div>
+        <table data-i18n="helpTable">
+          <tr><th>次へ</th><td>クリック / → / Space / Enter / PageDown / ホイール</td></tr>
+          <tr><th>前へ</th><td>右クリック / ← / Backspace / PageUp / ホイール</td></tr>
+          <tr><th>次・前のスライド</th><td>↓ / ↑（Shift+→ / ←）</td></tr>
+          <tr><th>最初・最後</th><td>Home / End</td></tr>
+          <tr><th>ポインタ</th><td>Shift+クリック（P で消す）</td></tr>
+          <tr><th>タッチ</th><td>タップで次へ &nbsp; 左右の ‹ › &nbsp; 左・右に払うと次・前 &nbsp; 長押しでポインタ</td></tr>
+          <tr><th>全画面</th><td>F（Esc でやめる）</td></tr>
+          <tr><th>暗転</th><td>B</td></tr>
+          <tr><th>字幕</th><td>S（出す・消す）　A（日本語 / English / 両方。両方のセリフがある資料で）</td></tr>
+          <tr><th>メインの声（読み上げ）</th><td>N（on / off。メインの声が読むとき）</td></tr>
+          <tr><th>一時停止</th><td>K か右上の ⏸（もう一度押すと、止めたところから続ける）</td></tr>
+          <tr><th>再生の速度</th><td>&lt; / &gt; か右上の ×1（×0.75〜×2。声の高さは変わらない）</td></tr>
+          <tr><th>リピート再生</th><td>R か右上の 🔁（最後のスライドの後、最初から続ける）</td></tr>
+          <tr><th>スライドの一覧</th><td>T か右上の ▦（設定で on にした資料で。クリックか Enter でそのスライドへ）</td></tr>
+          <tr><th>サブの声</th><td>M（on / off。吹き出しは残る）</td></tr>
+          <tr><th>キャラクター・ロゴ</th><td>C / L（出し入れ）</td></tr>
+          <tr><th>グラフ</th><td>[ / ]（パラメータの値を変える。無ければ系列の強調）</td></tr>
+          <tr><th>背景の動き</th><td>G（止める・動かす）</td></tr>
+          <tr><th>クイズ</th><td>選択肢をクリックか、その番号のキー（1〜9）</td></tr>
+          <tr><th>別のファイルを開く</th><td>O（ブラウザ版・PWA）</td></tr>
+          <tr><th>この一覧</th><td>? か H（クリック・Esc で閉じる）</td></tr>
+        </table>
+        <div class="c" id="helpCredit"></div>
+      </div>
+    </div>
+  </div>
+  <button id="helpBtn" title="キー操作の一覧 (? / H)">?</button>
+  <audio id="voice" preload="auto"></audio>
+</div>
+<!-- 読み込むファイルの並びは asl.webScripts (asl.pageHtml が書き出すときに入れ直す。プラグインの JS もそこで足す) -->
+<script src="viewer.js"></script>
+<script src="asl-char.js"></script>
+<script src="asl-narr.js"></script>
+<script src="plugins/scene/page.js"></script>
+<script src="plugins/cast/page.js"></script>
+<script src="plugins/chart/page.js"></script>
+<script src="plugins/live/page.js"></script>
+<script src="plugins/quiz/page.js"></script>
+<script src="plugins/course/cert.js"></script>
+<script src="plugins/course/page.js"></script>
+<script src="asl-input.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>

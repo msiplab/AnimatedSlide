@@ -1,0 +1,9 @@
+{
+  "id": "live-poll",
+  "name": "クイズの集計 (MATLAB)",
+  "version": "1.0.0",
+  "type": "matlab",
+  "description": "MATLAB のコードのプラグインの見本。@livepoll on=<クイズの id> labels=\"A|B|C\" で、発表中にクイズの答えを数えて棒グラフを描き直す (MATLAB で発表するときだけ。ブラウザ版は 0 の棒グラフ)",
+  "directives": ["livepoll"],
+  "matlab": "livePollPlugin"
+}

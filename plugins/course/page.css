@@ -1,0 +1,54 @@
+/* 学習の記録・修了証 (plugins/course)。#course は舞台のいちばん上 (クイズの上)。パネルだけがクリックを受ける */
+#course { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#course.front { z-index: 50; }                                   /* 在籍番号を聞いている間は［クリックして始めます］(#start) より前 */
+#root.course-login #start .box { display: none; }                /* その間は #start の文字を隠す (暗い幕だけ残す) */
+#course .course-panel { position: absolute; pointer-events: auto; background: #fff; color: #1a1a1a;
+  border-radius: 22px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); padding: 34px 44px 30px; box-sizing: border-box;
+  font-family: "BIZ UDPGothic", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", sans-serif; opacity: 0; transform: translateY(16px);
+  transition: opacity 0.3s ease, transform 0.3s ease; }
+#course .course-panel.on { opacity: 1; transform: none; }
+#course .course-panel.login { left: 560px; top: 250px; width: 800px; display: flex; flex-direction: column; gap: 20px; }
+#course .course-panel.summary { max-height: 880px; overflow: auto; }
+#course .course-panel.end { left: 460px; top: 300px; width: 1000px; display: flex; flex-direction: column; gap: 22px; align-items: flex-start; }
+#course .course-panel.closer { right: 40px; top: 36px; padding: 14px 18px; border-radius: 18px; }   /* ［終了する］の後の［✅ 閉じる］ */
+#course .course-panel.end .course-title { font-size: 64px; }
+#course .course-btn.finish { border-color: #555; color: #333; }
+#course .course-next { margin-top: 24px; padding: 20px 24px; border-radius: 16px; background: #e6f4ec; border: 3px solid #008855; }
+#course .course-next .label { font-size: 34px; font-weight: 700; color: #006b43; }
+#course .course-next .how { font-size: 28px; line-height: 1.6; margin-top: 10px; white-space: pre-line; }
+#course .course-confirm { margin-top: 14px; padding: 14px 18px; border-radius: 12px; background: #fff4e5; }
+#course .course-title { font-size: 46px; font-weight: 700; color: #006b43; }
+#course .course-title:empty { display: none; }
+#course .course-q { font-size: 38px; font-weight: 700; }
+#course .course-user { font-size: 28px; color: #555; margin: 4px 0 14px; }
+#course .course-input { font: inherit; font-size: 40px; padding: 14px 20px; border: 3px solid #c9d3dc; border-radius: 14px; }
+#course .course-input:focus { outline: none; border-color: #008855; }
+#course .course-msg { font-size: 28px; font-weight: 700; color: #b8342a; min-height: 34px; }
+#course .course-msg.ok { color: #006b43; }                       /* 記録を消しました (誤りではないので緑) */
+#course .course-btn { font: inherit; font-size: 32px; font-weight: 700; padding: 12px 28px; border-radius: 14px; border: 3px solid #008855;
+  background: #fff; color: #006b43; cursor: pointer; }
+#course .course-btn.reset { align-self: flex-start; font-size: 24px; padding: 8px 20px; border-width: 2px; border-color: #b8342a; color: #b8342a; }   /* 記録を消す: 目立たせすぎない */
+#course .course-btn.primary { background: #008855; color: #fff; }
+#course .course-btn:hover { filter: brightness(0.95); }
+/* 列は minmax(0, 1fr): 1fr だけだと中身の最小幅 (在籍番号の入力欄の既定の幅) まで広がり、左の表が細く押しつぶされて字が縦に並んだ */
+#course .course-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; }
+#course .course-col .course-input { width: 100%; min-width: 0; box-sizing: border-box; }
+#course .course-table { border-collapse: collapse; width: 100%; font-size: 26px; }
+#course .course-table th { text-align: left; color: #555; font-weight: 700; border-bottom: 3px solid #c9d3dc; padding: 6px 10px; }
+#course .course-table td { border-bottom: 1px solid #e3e8ec; padding: 8px 10px; }
+#course .course-table td.n { text-align: center; }
+#course .course-table th, #course .course-table td.n, #course .course-table td.ok, #course .course-table td.ng { white-space: nowrap; }   /* 「回数」「1 回目」「○ 正解」を 1 行に */
+#course .course-table td.ok { color: #1f7d3a; font-weight: 700; } #course .course-table td.ng { color: #b8342a; }
+#course .course-score { margin-top: 24px; padding: 18px 24px; border-radius: 16px; background: #f4f7fa; }
+#course .course-score .label, #course .course-code .label, #course .course-fields .label { font-size: 26px; color: #555; font-weight: 700; }
+#course .course-score .value { font-size: 44px; font-weight: 700; }
+#course .course-score .judge { font-size: 36px; font-weight: 700; } #course .judge.ok { color: #1f7d3a; } #course .judge.ng { color: #b8342a; }
+#course .warn { font-size: 26px; color: #b8342a; font-weight: 700; margin-top: 8px; }
+#course .muted { font-size: 24px; color: #666; margin-top: 10px; }
+#course .course-code .code { font-family: "Consolas", "DejaVu Sans Mono", monospace; font-size: 26px; line-height: 1.4; word-break: break-all;
+  background: #f4f7fa; border: 2px dashed #8aa; border-radius: 12px; padding: 14px 18px; margin-top: 10px; user-select: all; }
+#course .course-code .no { font-size: 26px; font-weight: 700; margin-top: 8px; }
+#course .course-acts { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; }
+#course .course-acts .course-btn { font-size: 28px; padding: 10px 22px; }
+#course .course-fields { margin-top: 18px; font-size: 26px; }
+#course .course-fields .row { display: flex; gap: 18px; padding: 3px 0; } #course .course-fields .k { color: #555; min-width: 7em; }

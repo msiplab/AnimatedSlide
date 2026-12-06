@@ -1,0 +1,791 @@
+%%
+%% AnimatedSlide ユーザーマニュアル (A4, LuaLaTeX)
+%%
+%% ビルド   latexmk animatedslide-manual.tex   (latexmkrc で LuaLaTeX を使う)
+%% 内容は MANUAL.md と同じにそろえる (どちらかを直したら、もう一方も直す)。
+%% 画面の写真は ../tutorial/figures を使う。ミッピーの部品は ../../characters/msip/parts。
+%%
+\documentclass[a4paper,11pt]{ltjsarticle}
+\usepackage{animatedslidemanual}
+
+\title{\textcolor{aslgreen}{AnimatedSlide} ユーザーマニュアル\\[2mm]
+  \large スライドの横でキャラクターが動き、話し、答える ライブ発表のビューワー}
+\author{新潟大学 工学部 MSIP Lab\quad 村松 正吾\\[1mm]{\small 新潟大学大学院 総合学術研究科 アニメ・映像資源科学プログラム}}
+\date{対応するアプリのバージョン：0.47.0（2026-12-06）\\[2mm]{\small 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\begin{center}
+  \includegraphics[width=0.9\linewidth]{app-steps.png}
+\end{center}
+
+\begin{note}{この本の読み方}
+  \begin{itemize}
+    \item 本文（\ref{sec:intro}〜\ref{sec:present} 章）は、\textbf{PDF と台本から発表の窓を開くまでの基本の使い方}です。初めての方は本文だけを順に読めば発表できます。
+    \item 付録は、必要になったときに読む詳しい説明です。\TeX{} への書き込み、配布（MATLAB の無い PC で見せる）、設定とファイルの一覧、困ったときの見るところがあります。
+    \item 画面のボタンや項目の名前は \ui{このように}、キーは \key{Space} のように書きます。
+    \item 同じ内容の Markdown 版が \code{MANUAL.md} です。
+  \end{itemize}
+\end{note}
+
+\clearpage
+\tableofcontents
+\clearpage
+
+%=============================================================
+\section{はじめに}\label{sec:intro}
+%=============================================================
+
+AnimatedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、アニメーションのキャラクター・吹き出し・声を重ねて映す MATLAB の\textbf{ライブ発表ビューワー}です。動画は書き出さず、アプリそのものを発表の画面にします。発表者が自分の声で話し、キーでスライドと「段階」を送ると、キャラクター「ミッピー」がその場で反応します。同じ研究室の VoicedSlide（スライドとセリフから動画を作るアプリ）と共通の部品 SlideCore の上に作っていて、台本の書き方（\code{# slide N}、\code{[*語]}）は共通です（0.7.0 から VoicedSlide は要りません）。
+
+\subsection{できること}
+
+\begin{description}
+  \item[キャラクターを出す] 既成のキャラクター「ミッピー」がスライドの横に出て、表情・しぐさ・吹き出しで反応します。位置と大きさはスライドごとに変えられます。
+  \item[語を指す] 台本の \code{[*語]} が「段階」になり、\key{Space} / \key{→} で順にポインタが出ます。キャラクターは杖の先でその語を指します。
+  \item[声で言う] \code{@say} のセリフを発表前に合成し、口パクつきで再生します。
+  \item[グラフを段階的に出す] \code{@chart} で CSV や MATLAB の関数のデータをグラフにし、系列や点を段階で順に出します。点に触れると値が出て、凡例で表示を切り替えられます。
+  \item[話しかけると答える（相棒）] 文字かマイクで話しかけると、スライドの内容を手がかりに Ollama が返事を作り、吹き出しと声で出します。すべてこの PC の中だけで処理します。
+  \item[VoicedSlide で動画にする] キャラクターの指示を除いた PDF・台本・辞書・設定を書き出し、VoicedSlide で開いてそのまま動画にします（付録 \ref{app:dist}）。
+  \item[発表の記録を残す] 枚・段階・クリック・動作・クイズの答えを JSONL に残します（本文は書きません）。
+  \item[動画にする] \ui{🎬 発表を録画する} で、メインの声（吹き込み・音声合成）で自動進行させながら画面を録画し、MP4 にします。録画の間は発表窓の上にほかの窓を重ねないでください（重ねた窓も写ります）。ほかの作業はできます（発表窓にはキーもクリックも効きません）。発表窓の外の「録画中」の窓に進み具合が出て、\ui{■ 録画を止める} か発表窓の \key{Esc} で止められます（そこまでの MP4 ができます）。
+  \item[MATLAB の無い PC で見せる] コンテンツファイル \code{.aslpres}、ブラウザで開くフォルダ、1 ファイルの HTML、PWA のビューワー、MATLAB Compiler の専用ビューワー（付録 \ref{app:dist}）。
+\end{description}
+
+\begin{warn}{まだできないこと}
+  LLM による絵コンテの自動生成はまだありません。
+\end{warn}
+
+\begin{center}
+  \msipx[26mm]{brows_neutral}{eyes_open}{mouth_closed}{}{f00}\hspace{4mm}%
+  \msipx[26mm]{brows_sly}{eyes_open}{mouth_grin}{}{f05}\hspace{4mm}%
+  \msipx[26mm]{brows_up}{eyes_side}{mouth_closed}{extra_blush}{f10}\hspace{4mm}%
+  \msipx[26mm]{brows_down}{eyes_open}{mouth_half}{extra_sweat}{f13}\\[1mm]
+  {\small キャラクター「ミッピー」：ふつう／いたずら／照れ／しまった}
+\end{center}
+
+%=============================================================
+\section{必要なもの}\label{sec:req}
+%=============================================================
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}X>{\raggedright\arraybackslash}p{0.12\linewidth}@{}}
+  \toprule
+  もの & 用途 & 必須か \\
+  \midrule
+  MATLAB R2023b 以降（R2026b で確認） & アプリ本体 & 必須（無ければ単独アプリ。\ref{sec:install}） \\
+  Audio / Signal Processing / Image Processing / Text Analytics Toolbox & VoicedSlide と同じ（単独アプリには組み込み済み） & 必須 \\
+  SlideCore 0.4.0 以上（共通の部品。別のリポジトリ。隣のフォルダ \code{../SlideCore}。MATLAB Drive の \code{animatedslide}・ツールボックス・単独アプリには同梱） & 台本の読み込み・ポインタの位置探し・音声合成の土台 & 必須 \\
+  Poppler（\code{pdftoppm} / \code{pdftotext}）か Adobe Photoshop & PDF の画像化と文字の取り出し & どちらか必須 \\
+  音声合成（Windows の標準音声 / WinRT / pyopenjtalk / Style-Bert-VITS2 / 英語は Kokoro） & メイン・サブの声 & 任意 \\
+  whisper.cpp（\code{ggml-small} 以上） & 発表者の声の聞き取り（相棒のマイク） & 任意 \\
+  Ollama（\code{qwen2.5:7b} など） & 相棒の返事 & 任意 \\
+  LuaLaTeX（TeX Live） & \TeX{} からの組版、この文書とチュートリアルの PDF & 任意 \\
+  MATLAB Compiler & 単独アプリ・専用ビューワーを作るとき（開発者） & 任意 \\
+  \bottomrule
+\end{tabularx}
+
+Windows 11 を本番の環境とし、Linux でも動きます。
+
+%=============================================================
+\section{環境設定}\label{sec:setup}
+%=============================================================
+
+\subsection{入れ方（MATLAB を持っている人・持っていない人）}\label{sec:install}
+
+アプリは次の 3 つの形で配っています。ツールボックスと単独アプリは、配る人が用意する MATLAB Drive の共有フォルダ（この文書では仮に \code{slidetools} と書きます。閲覧のみ）に、フォルダの形はアプリの共有フォルダ \code{animatedslide} にあります。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}X@{}}
+  \toprule
+  形 & 向いている人 & 入れ方と起動 \\
+  \midrule
+  \textbf{ツールボックス}（\code{toolbox/} の \code{AnimatedSlide-<版>.mltbx}） & MATLAB を持っている人（おすすめ） & ダブルクリックで入れます（SlideCore も入り、パスも通ります）。コマンド ウィンドウで \code{AnimatedSlideApp} \\
+  \textbf{フォルダ}（共有フォルダそのもの） & MATLAB を持っていて、見本・テスト・中身も見たい人 & 自分の MATLAB Drive か PC に写し、そのフォルダで \code{aslSetup} → \code{AnimatedSlideApp} \\
+  \textbf{単独アプリ}（\code{windows/} の下の AnimatedSlide の installer。Linux は \code{linux/} の下） & MATLAB を持っていない人 & インストーラーを実行（無料の MATLAB Runtime もネットから入ります）。スタート メニューの AnimatedSlide \\
+  \bottomrule
+\end{tabularx}
+
+\begin{itemize}
+  \item \textbf{ツールボックスの更新}：新しい版の \code{.mltbx} をダブルクリックすると前の版と入れ替わります。版の確認と削除は \ui{ホーム} → \ui{アドオン} → \ui{アドオンの管理}。PDF とひな形（\code{templates/}）は、AnimatedSlide の \ui{…} → \ui{フォルダーを開く} にあります。ツールボックスのファイルは読み取り専用なので、ひな形は写してから使います。
+  \item \textbf{VoicedSlide も入れるとき}：どちらのツールボックスにも SlideCore が入っています。両方を同じ時期の版にそろえてください（版の違う SlideCore が 2 つあると、起動時に知らせます。後から開いたアプリの SlideCore が、開いている両方のアプリで使われるためです）。
+  \item \textbf{単独アプリ}でも、外部のツール（Poppler・音声合成・whisper.cpp・Ollama・ffmpeg・\TeX）はその PC に入れたものを使います。MATLAB のコードのプラグインと \code{@chart fn=}（MATLAB の関数のグラフ）は使えません。最初の起動は 1 分ほどかかります（Windows では、その間ロゴと「起動しています…」の画面が出ます）。
+  \item \textbf{発表を見るだけの人}は何も入れなくてかまいません（1 ファイルの HTML・PWA・専用ビューワー。\ref{app:dist}）。
+  \item \textbf{開発者}は git で取り出します。
+\begin{Verbatim}
+git clone https://github.com/msiplab/AnimatedSlide.git
+git clone https://github.com/msiplab/SlideCore.git   # 共通の部品 (隣に置く)
+\end{Verbatim}
+  MATLAB で AnimatedSlide のフォルダに移動し、\code{aslSetup} を一度実行します。SlideCore が別の場所にあるときは環境変数 \code{SLIDECORE_ROOT} にそのフォルダを設定します。ツールボックスは \code{addpath tools; buildToolbox}、単独アプリとインストーラーは \code{buildApp}（MATLAB Compiler。その OS のものだけ）で作ります。
+\end{itemize}
+
+\subsection{PDF を画像にするツール}
+
+Poppler（\code{pdftoppm}）か Photoshop のどちらかが要ります。Windows では Poppler の zip を展開して \code{bin} を PATH に加えます。設定タブの \ui{PDF の画像化} で \code{pdftoppm} / \code{photoshop} を選びます。
+
+\subsection{声（音声合成。任意）}
+
+Windows は標準の日本語音声（Haruka・Ichiro・Ayumi）がそのまま使えます。Linux / macOS では pyopenjtalk を入れると日本語の声が出ます。
+
+\begin{Verbatim}
+uv venv ~/.local/share/asl/python-tts --python 3.11
+uv pip install --python ~/.local/share/asl/python-tts/bin/python pyopenjtalk numpy soundfile
+\end{Verbatim}
+
+Windows でも Open JTalk の声（Mei）にしたいときは、pyopenjtalk-plus を入れます（pyopenjtalk は Windows 用の配布済みのものが無く、ビルドに失敗します。pyopenjtalk-plus は同じ使い方で、Windows 用が配布されています）。そのうえで設定タブの \ui{メインの声のエンジン}（サブも同じ声でよければそのまま）を「外部コマンド」にします（\ui{外部コマンド} は空のまま。アプリがこの venv を見つけます）。
+
+男性の声にするときは、設定の \ui{Open JTalk の声} を M001 にし、Open JTalk の配布元（\url{https://open-jtalk.sourceforge.net/}）の M001 の声（\code{nitech\_jp\_atr503\_m001.htsvoice}）を \path{~/.local/share/slc/htsvoice/}（Windows は \path{%LOCALAPPDATA%\slc\htsvoice}）に置きます（CC BY 3.0。公開するときは表示が必要）。
+
+\begin{Verbatim}
+py -3.12 -m venv $env:LOCALAPPDATA\asl\python-tts
+& $env:LOCALAPPDATA\asl\python-tts\Scripts\python.exe -m pip install --only-binary=:all: "pyopenjtalk-plus[onnxruntime]" numpy soundfile
+\end{Verbatim}
+\code{[onnxruntime]} を付けると、「何（なに / なん）」の読み分けに使う ONNX Runtime も入ります（付けないと読み分けが効きません）。
+
+\begin{warn}{公開するときの注意}
+  pyopenjtalk が同梱する声 HTS Voice「Mei」は CC BY 3.0（名古屋工業大学 / MMDAgent Project Team）です。この声を含む録音や動画を公開するときは表示が必要です。アプリは、この声で合成したときにログで知らせます（詳しくは \code{CREDITS.md}）。声を合成して書き出した発表では、使った音声合成（エンジンと声・モデルの名前）を発表画面の左下と「クリックして始めます」の案内に必ず表示します（例「音声合成: Microsoft Haruka Desktop (Windows の音声合成)」。Mei なら CC BY 3.0 の表示も入ります）。
+\end{warn}
+
+\subsection{聞き取りと相棒（任意）}
+
+\begin{Verbatim}
+git clone --depth 1 https://github.com/ggml-org/whisper.cpp ~/.local/src/whisper.cpp
+cd ~/.local/src/whisper.cpp && cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+sh ./models/download-ggml-model.sh small && sh ./models/download-vad-model.sh silero-v5.1.2
+ollama pull qwen2.5:7b
+\end{Verbatim}
+
+Ollama は \code{localhost} だけに問い合わせます。
+
+\subsection{アニメ風の似顔絵（任意。NVIDIA の GPU）}\label{sub:anime}
+
+\ui{🎨 写真から似顔絵（生成）…} には、NVIDIA の GPU（メモリ 28 GB 以上。46 GB 以上なら速くきれい）と、専用の Python の環境が要ります。メインメモリは 32 GB 以上、ディスクはモデル（約 54 GB）の分の空きが要ります。Linux（uv）では次のとおりです。
+
+\begin{Verbatim}
+uv venv ~/.local/share/asl/python-portrait --python 3.12
+P=~/.local/share/asl/python-portrait/bin/python
+uv pip install --python $P torch==2.11.0 torchvision==0.26.0 \
+    --index-url https://download.pytorch.org/whl/cu126
+uv pip install --python $P "git+https://github.com/huggingface/diffusers" \
+    transformers accelerate bitsandbytes "rembg[gpu]"
+\end{Verbatim}
+
+Windows の場所は \path{%LOCALAPPDATA%\asl\python-portrait}（\path{Scripts\python.exe}）です（Windows では未確認）。最初に作るときにモデル Qwen-Image-Edit-2511（約 54 GB。\path{~/.cache/huggingface}）と、人の形を切り出す isnet-anime（約 170 MB）を自動で取ってきます。1 人分（4 枚）に、GPU のメモリが 46 GB 以上なら約 13 分、それより少なければモデルを 8 ビットにして約 20 分かかります。
+
+\begin{warn}{メモリの注意（0.27.3）}
+  0.27.2 まではモデル全体（約 54 GB）をメインメモリに置いていたので、メインメモリ 64 GB の PC でメモリが尽き、ほかのアプリ（VS Code など）まで落ちました。今は部品を 1 つずつ GPU に直接読み込むので、メインメモリは 12 GB ほどしか使いません。
+\end{warn}
+
+\subsection{動作確認}
+
+\begin{Verbatim}
+aslSetup
+runtests("tests")                  % 全部通れば準備完了 (外部ツールが無い項目は飛ばされる)
+addpath samples/demo; makeDemo     % 見本 (PDF 5 枚) を作って発表窓を開く
+\end{Verbatim}
+
+%=============================================================
+\section{起動と画面の見方}\label{sec:screen}
+%=============================================================
+
+\begin{Verbatim}
+AnimatedSlideApp                                   % 空で起動
+AnimatedSlideApp("lecture.pdf")                     % PDF を開く
+AnimatedSlideApp("docs/tutorial/animatedslide-tutorial.tex")   % beamer の tex を組版して開く
+AnimatedSlideApp("talk.aslpres")                    % 配布用のファイルを発表窓で開く
+\end{Verbatim}
+
+起動すると、まず「AnimatedSlide を起動しています…」の画面が出て、準備ができると操作の画面に変わります（PC によっては 1 分ほどかかります）。\ui{登場する人}\ui{相棒 (chat)}\ui{プラグイン}\ui{設定}のタブは、初めて開いたときに中身を作ります（数秒「準備しています…」が出ます。2 回目からはすぐに開きます）。ボタンを押すと、処理が終わるまで画面の上に「お待ちください…」が出ます。その間に押したボタンは何もしないので、何度も押さずにお待ちください。
+
+\begin{description}
+  \item[ヘッダー] スライド（PDF / \TeX{}）・台本（.md / \TeX{}）・出力先の 3 枚のカードと、\ui{プロジェクトを開く…}\ui{プロジェクトを保存}。
+  \item[工程バー] ① スライド → ② 台本 → ③ キャラクター → ④ 書き出し → ⑤ プレゼン。押すとその段階の処理が始まります。右の文が「次にすること」です。
+  \item[左の表] スライドごとの段階の数とセリフの冒頭。行を選ぶと右のスライドが変わります。
+  \item[スライドのタブ] 画像と、そのスライドのセリフ・\code{@} 行。画像をクリックすると \code{[*x,y]} がクリップボードに入ります。\code{@} 行の欄も直接直せます（1 行に 1 つ。\code{@rate} なども。0.33.0）。ボタンは \ui{台本を保存}・\ui{名前を付けて保存…}・\ui{台本を読み直す}・\ui{📝 台本で編集する…}・\ui{再組版}。\TeX{}・PowerPoint から読んだセリフは表示だけで、\ui{再組版} で組版し直します（pptx は PDF に書き出し直します）。アプリで直すときは \ui{📝 台本で編集する…} で台本（.md）に移します（付録 \ref{app:tex}）。
+  \item[登場する人のタブ（0.24.0、0.25.0）] タブの上の\textbf{舞台}は発表画面の縮図で、スライドとメイン・サブの姿を今の位置と大きさで置きます。姿をドラッグすると位置が変わります（黒帯に置くと右の外／左の外）。姿の無い役（声だけ）は描かず、上の隅に「声だけ・姿なし」の札を出す（0.33.0）。その下の\textbf{役のカード}（メイン／サブ）に、姿の絵・\ui{姿}・\ui{声}・\ui{▶ 声を試す}（その役の今の声で短い文を読む）、サブには \ui{質問} も。舞台の役は\textbf{メイン（プレゼンター）}＝スライドのセリフを読む人と、\textbf{サブ（アシスタント）}＝\code{@say}・質問・相棒の返事を言う人の 2 つで、両方でもどちらかでもかまいません。役ごとに\textbf{姿}（出さない／マスコット／似顔絵（線画）／似顔絵（生成））と\textbf{声}を独立に選びます。姿を出さなくても声だけを割り当てられます。メインの \ui{声} は 自分で話す／吹き込み（VoicedSlide の録音）／音声合成（メインの声）、サブの \ui{声} は 音声合成（サブの声）／出さない。サブの \ui{学生の代わりに質問する} で、メインが自分で話すとき数枚ごとに質問します（\ref{sec:voice}）。\ui{位置}（右／左／中央／右の外（黒帯）／左の外（黒帯）／位置を指定）と \ui{大きさ} は役ごと（既定はメインが左の外、サブが右の外。左にいる人は右（内側）を向くよう反転。ミッピーは体のロゴを裏返さない（0.33.0）。正面の似顔絵は反転しない）、\ui{背景}（明るい楕円）と \ui{性格} は共通。\ui{✏️ 新しく描く…} でお絵かきパッド（\ref{sec:char}）。
+  \item[似顔絵] \ui{📷 写真から似顔絵（線画）…} は顔写真から線画の似顔絵を、\ui{🎨 写真から似顔絵（生成）…} は拡散モデル（Qwen-Image-Edit、Apache-2.0。NVIDIA の GPU と Python の環境が要る。約 13〜20 分。\ref{sub:anime} 節）でアニメ風の似顔絵を作り、メインの姿にします（口とまばたきの目も作る）。生成では、作る前の窓で\ui{乱数の種}（変えると別の絵）・\ui{生成の段数}（既定 40）・\ui{眼鏡}（写真のとおり／外す）・\ui{指示に足す一言}（任意）を選べます（0.27.0）。口を開けた絵の口の大きさは、元の閉じた口の幅に自動で合わせます。どちらも写真はこの PC の中だけで処理し、外に送らず保存もしません。本人の顔に限ります。生成した似顔絵は、舞台に出ている間、発表画面と録画の隅に「似顔絵: 写真から生成 AI（Qwen-Image-Edit-2511）で作成」と出ます（始める前の案内とヘルプにも）。メインの声が音声合成のときは「。声は合成音声」も添えます（吹き込みなら添えない。0.27.2）。
+  \item[読み替え辞書のタブ（0.34.0）] 合成の声が読み間違える語の読みを表で登録します（表記・読み・言語）。変えるとすぐ辞書のファイル（\code{<PDF 名>_dict.csv}）に保存します（\ref{sub:dict}）。
+  \item[相棒 (chat) のタブ] Ollama のモデル、\ui{相棒を始める}、話しかける欄、使うマイクの選択、\ui{🎙 マイクを聞き始める}（\ref{sec:voice}）。
+  \item[設定のタブ] 小さなタブ（画面・セリフを読む人・声・ポインタ・相棒・声の細かい設定・道具・記録と配布と、プラグインごとの設定）で区切った設定の一覧（付録 \ref{app:settings}）。\textbf{設定はすべてここから変えられます}（\code{project.json} を手で書く必要はありません）。
+  \item[左下のボタン] \ui{① 画像化}\ui{② 書き出し}\ui{▶ プレゼンを始める}\ui{■ 発表窓を閉じる}\ui{📦 配布用に書き出し}\ui{🎬 発表を録画する}（メインの声で最後まで自動で上演し、画面を録って MP4 に。設定は変わらない）\ui{🎞 VoicedSlide 用に書き出す}（付録 \ref{app:dist}）。
+  \item[ログ] 処理の結果と注意（見つからない語、Mei の表示義務など）。
+  \item[操作を聞く] 右上の \ui{？ 聞く} で、このマニュアルをもとに操作の質問に答える窓が開きます。答える AI は「PC の中 (Ollama)」（既定。外には送りません）・「ChatGPT (OpenAI)」・「Claude (Anthropic)」・「Gemini (Google)」・「検索だけ (AI を使わない)」から選びます。送るのは質問と、質問に近いマニュアルの段落（3 つまで・合わせて 2,400 字まで。近い節を段落と箇条書きの 1 項目ずつに分けて選びます）だけで、開いている PDF・セリフ・音声・設定は送りません。ChatGPT・Claude・Gemini に送るときは、毎回その前に送る中身（質問・段落の節の見出し・文字数）を見せて確かめます。API キー（従量課金）は \ui{キーを登録…} で MATLAB の保管庫に入れます（環境変数 \code{OPENAI\_API\_KEY} / \code{ANTHROPIC\_API\_KEY} / \code{GEMINI\_API\_KEY} でも使えます）。設定の \ui{PC の外に送らない} がオンなら、ChatGPT・Claude・Gemini は選べません。Gemini の無料枠のキーでは、送った内容が Google のサービス改善に使われることがあります（課金を設定したキーなら使われません）。答えの下に、AI に渡した段落をそのまま出します（答えと食い違うときは段落のほうが正しい）。小さなモデルは間違えることがあるので、段落でも確かめてください。その下の一覧は近い節で、選ぶと節の本文が出ます。「検索だけ」では、近い段落をそのまま出します。
+  \item[アプリを閉じる] 右上の \ui{終了} か、窓の × で閉じます。保存していない台本と、保存していないプロジェクト（設定・登場する人など。0.33.0）があれば、保存するか聞きます。発表の窓も閉じます。
+\end{description}
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{app-tab2.png}\\[1mm]
+  {\small 登場する人のタブ}
+\end{center}
+
+%=============================================================
+\section{基本の流れ}\label{sec:flow}
+%=============================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm]
+  \node[aslstep] (a) {① PDF を\\選ぶ};
+  \node[aslstep, right=of a] (b) {台本を書く\\(.md)};
+  \node[aslstep, right=of b] (c) {② 書き出し};
+  \node[aslstep, right=of c] (d) {▶ プレゼンを\\始める};
+  \draw[->, thick, aslgreen] (a) -- (b); \draw[->, thick, aslgreen] (b) -- (c); \draw[->, thick, aslgreen] (c) -- (d);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+  \item \ui{選ぶ…} で PDF を開きます。出力先は \code{<PDF 名>_out/} になります。
+  \item \ui{① 画像化} で各ページを PNG にします（\code{<出力先>/slides/}）。
+  \item 台本 \code{<PDF 名>_script.md} を書きます（\ref{sec:script}）。スライドのタブで直して \ui{台本を保存} もできます。
+  \item \ui{② 書き出し} で、台本を読み、\code{[*語]} の位置を探し、声を合成して、\code{<出力先>/viewer/} に素材一式と \code{timeline.json} を作ります。見つからない語はログに出ます。
+  \item \ui{▶ プレゼンを始める} で発表窓が開きます（設定の \ui{発表窓を出すモニタ}。全画面）。最初のクリックかキーで始まります。
+  \item 終わったら \ui{■ 発表窓を閉じる}。\ui{プロジェクトを保存} で設定とファイルの場所を \code{<PDF 名>_project.json} に残せます。
+\end{enumerate}
+
+%=============================================================
+\section{台本の書き方}\label{sec:script}
+%=============================================================
+
+VoicedSlide の台本（Markdown）と同じ形に、\code{@} で始まる行を足したものです。
+
+\textbf{ひな形}：\code{templates/template\_script.md} を、スライドの PDF と同じフォルダに \code{<PDF 名>\_script.md} という名前で写すと、そこから書き始められます（書き方の要点を注釈に書いてあります）。英語の発表には英語版 \code{template\_script\_en.md}（各スライドの始めに \code{@en}。設定タブの \ui{音声の言語} と \ui{字幕の言語} を English に）。
+
+\begin{Verbatim}
+# slide 2
+@char msip right scale=0.5
+@expr happy
+@say 今日の流れを見ていきましょう。 mode=both
+今日の内容です。まず[*ウェーブレット変換]を復習し、次に[*画像復元]を説明します。
+@cue mark:1 expr=thinking act=point
+@cue mark:2 say="ここが今日の山場です！" expr=surprised
+@en Today we review [*wavelet transforms] and then explain [*image restoration].
+\end{Verbatim}
+
+\subsection{段階と \code{[*語]}}
+
+\begin{itemize}
+  \item \code{# slide N} でページを区切り、その下にセリフを書きます。
+  \item \code{[*語]} 1 つが 1 つの\textbf{段階}です。\key{Space} / \key{→} で順にポインタが出ます（段階 0 はスライドを出した直後）。
+  \item \code{[*0.5,0.4]} で位置を直接（ページに対する比率 0〜1）、\code{[*-]} でポインタを消します。
+  \item \code{[*読み|スライドの語]} で、読み上げの表記とスライド上の語を分けられます。語はスライドの PDF の文字から探すので、スライドに実際にある語を書きます。
+  \item \code{@en} 以降は英語のセリフです。
+\end{itemize}
+
+\subsection{\code{@} 行の一覧}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}X@{}}
+  \toprule
+  行 & 意味 \\
+  \midrule
+  \code{@char <id> [位置] [scale=0.5]} & どのキャラクターを、どこに、どの大きさで。\textbf{そのスライドだけ}に効く。位置は \code{left} / \code{right} / \code{center} / \code{outright} / \code{outleft} / \code{x,y} で、スライドの領域が基準。\code{outright} / \code{outleft}（右の外・左の外）は黒帯の中央に、黒帯の幅に収まる大きさで置く（黒帯が無ければ right / left）。1 を超える \code{x,y} でも黒帯に置ける \\
+  \code{@expr <表情>} & スライドに入ったときの表情（\code{neutral happy surprised thinking sad excited confused mischievous shy proud oops keen}） \\
+  \code{@say <セリフ> [mode=tts|bubble|both] [en="…"]} & スライドに入ったときのセリフ。声 / 吹き出し / 両方。\code{en=} は音声の言語が English のときのセリフ（\code{@cue … say="…" en="…"} も同じ） \\
+  \code{@cue mark:N [expr=] [act=] [say="…"]} & N 番目の \code{[*語]} に進んだときの表情・動作・セリフ。\code{act=nod wave point bow tilt shrug jump spin raise lean cheer hop wiggle pose} \\
+  \code{@cue step:N …} & 印より先に段階を足す \\
+  \code{@cue start …} / \code{@cue end …} & スライドに入ったとき / 最後の段階のあと \\
+  \code{@wait <秒>}・\code{@hide} & 間・キャラクターを隠す \\
+  \code{@bg color= image= video= motion= from= to= margin=} / \code{@bg none} & 背景（スライドの外側に色・画像・動画。カメラワーク。\ref{sub:scene}） \\
+  \code{@fg image= text= at= from=} & 前景（スライドの上・キャラクターの下に画像や文字） \\
+  \code{@quiz id= q= choices="A|B|C" answer=} & 選択式のクイズ（クリックか数字のキーで答える。\ref{sub:quiz}） \\
+  \code{@branch on= correct= wrong=} / \code{@goto slide:N when=} & このスライドから次へ進むときの行き先（答えで変える） \\
+  \code{@quiz … pass=yes explain=slide:N} / \code{group=final} & 正解するまで進めない・間違えたら解説 / 練習テストの問題（\ref{sub:course}） \\
+  \code{@course id= title= [term=] [teacher=] [submit=]} & 科目。在籍番号を聞いて答えを記録する（\code{submit=} は提出先 = 学務情報システムの小テストの URL） \\
+  \code{@summary [test=] [pass=] [from=] [seen=no]} & 学習のまとめ・修了証のコードと控えの PDF（まとめまで全部見たときだけコード）。まとめテストは提出先で。まとめはセリフの後の段階に出る（\code{from=} で変えられる。代理モードは読み終えるとまとめを出して止まる） \\
+  \code{@chart id= kind= data=|fn= x= y= build= from= at= title= xlabel= ylabel=} & グラフ（\code{kind=line|bar|scatter}、\code{build=series|points|none}。CSV か MATLAB の関数のデータ。点に触れると値、凡例で表示を切り替え。\code{param= values=} で値ごとのグラフを作り、発表中に ◀ ▶・スライダー・\key{[} \key{]} で切り替え。ブラウザ版でも動く） \\
+  \bottomrule
+\end{tabularx}
+
+\code{act=point} は、その段階のポインタの位置を\textbf{杖の先で指します}。\code{act=spin} はマークを 1 周速回しします。体全体を使う \code{cheer}・\code{hop}・\code{wiggle}・\code{pose} は重要なポイントに。専門用語を言うときは自動で「きりっ」「きらきら」の目（\code{keen}）になります。\code{@cue} のない段階ではうなずきます。
+
+%=============================================================
+\section{演出（グラフ・背景・クイズ）}\label{sec:fx}
+%=============================================================
+
+スライドの上や外側に、台本の \code{@} 行で演出を足せます。どれも組み込みのプラグイン（\ref{sec:plugins} 章）が描くので、ブラウザ版・PWA・\code{.aslpres} でも同じように動きます。
+
+\subsection{グラフ（\code{@chart}）}\label{sub:chart}
+
+\begin{Verbatim}[fontsize=\small]
+@chart id=psnr kind=line data=psnr-sweep.csv x=sigma y=提案法,従来法 build=series from=2 at=0.46,0.20,0.52,0.64
+@chart id=bw kind=line fn=bwChart x=f param=fc values=0.5,1,1.5,2 value=1 plabel=遮断周波数 build=none
+\end{Verbatim}
+
+\begin{itemize}
+  \item データは \code{data=}（CSV。1 行目が列名。台本・PDF・出力先のフォルダから探す）か \code{fn=}（MATLAB の関数。\code{T = fn(cfg, k)} が table か struct を返す。関数は MATLAB のパスにあるものだけ）
+  \item \code{kind=line}（既定）/ \code{bar} / \code{scatter}。\code{build=series}（系列を 1 つずつ段階で）/ \code{points}（点を 1 つずつ）/ \code{none}。\code{from=} は出し始める段階、\code{show=} はグラフ自体を出す段階
+  \item \code{at=x,y,w,h} はスライドの領域に対する比率（既定 0.55,0.15,0.40,0.60）。\code{title=}・\code{xlabel=}・\code{ylabel=}・\code{ymin=}・\code{ymax=}
+  \item 発表中: 点やバーに触れると値、凡例で系列の表示を切り替え。\code{param= values=} で値ごとのグラフを作ると、◀ ▶・スライダー・\key{[} \key{]} で切り替えられます（書き出すときに全部計算するので、ブラウザ版でも動く）
+  \item MATLAB から \code{Presenter.send("chart", struct(id=, x=, series=))} で、発表中にデータを差し替えられます
+\end{itemize}
+
+\subsection{背景・前景（\code{@bg} / \code{@fg}）}\label{sub:scene}
+
+スライドの\textbf{外側}（4:3 のスライドを 16:9 で映したときの黒帯や、余白）に色・画像・動画を敷き、カメラワーク（パン・チルト・ロール・ズーム）を付けられます。前景はスライドの上（キャラクターの下）に重ねる画像や文字です。台本に書かないスライドは、設定タブの「背景・前景」の値を使います。
+
+\begin{Verbatim}[fontsize=\small]
+@bg image=room.png fit=cover blur=6 dim=0.3
+@bg image=city.png motion=pan-left dur=20
+@bg image=city.png from="x=0 zoom=1" to="x=-0.1 zoom=1.3 roll=4" dur=30
+@bg video=clouds.mp4
+@bg margin=0.06
+@fg text="Q&A" at=0.8,0.1 size=48 from=2
+\end{Verbatim}
+
+\begin{itemize}
+  \item \code{motion=} は pan-left / pan-right / tilt-up / tilt-down / zoom-in / zoom-out / drift。\code{from} / \code{to} は \code{x} \code{y}（舞台の割合）・\code{zoom}・\code{roll}（度）。発表中は \key{G} で止める・動かす
+  \item 動画は書き出すときに WebM（VP9）に変換して縮めます（ffmpeg が要る。発表窓は MP4 を再生できないため）。1 ファイルの HTML や \code{.aslpres} は重くなります
+  \item \code{margin=} はスライドを縮めて背景を見せます（16:9 のスライドでも）。\code{@bg none} はそのスライドだけ背景なし
+\end{itemize}
+
+\subsection{クイズ・分岐（\code{@quiz} / \code{@branch} / \code{@goto}）}\label{sub:quiz}
+
+選択式のクイズを段階で出し、\textbf{画面のクリック}か\textbf{数字のキー}で答えます。答えで次のスライドを変えられます。
+
+\begin{Verbatim}[fontsize=\small]
+@quiz id=q1 q="PSNR の単位は？" choices="dB|%|秒" answer=1 right="やったね"
+@branch on=q1 correct=next wrong=slide:7
+@goto slide:12 when=q1.wrong
+\end{Verbatim}
+
+\begin{itemize}
+  \item クイズはそのスライドの最後の段階の次に出ます（\code{from=} で指定）。答えるまで次へ送れません（戻るのはできます）。\code{answer=0} は正解の無いアンケート
+  \item \code{right=}・\code{wrong=} の説明は、クイズのパネルの結果の下と、キャラクターの吹き出しに出ます（吹き出しはパネルの裏に隠れることがあるため。0.38.0）。設定\ui{答えの説明をパネルにも出す}をオフにすると吹き出しと読み上げだけになり、同じ文が二度出ません（そのときは \code{at=} でパネルが吹き出しを隠さない場所に。0.39.0）
+  \item \code{@branch} と \code{@goto} はこのスライドから次へ進むときに効きます。行き先は \code{next}・\code{slide:N}・\code{end}・\code{stay}
+  \item 読み上げ（録画も）では、読み終えたあとクイズを出し、設定の秒数（既定 6 秒）のあと答えを見せて進みます
+  \item 答えはイベントの記録に番号・正誤・秒数だけが残ります
+\end{itemize}
+
+\subsection{学習の記録と修了証（\code{@course} / \code{@summary}）}\label{sub:course}
+
+学生が一人で資料を見て学ぶときに、\textbf{取り組んだことを一人ずつ確かめる}ための機能です。MATLAB の発表窓・ブラウザ版・PWA のどれでも同じように動きます。AnimatedSlide はサーバーを使いません。\textbf{成績に入れるまとめテストは、学務情報システムの小テストで受けてもらい、大学のサーバーで採点します}。修了証のコードは「資料に取り組んだ記録」で、同じ小テストに一緒に貼ってもらいます（提出は 1 回）。学生が資料をダウンロードして使うときは、1 ファイルの HTML を配ると、保存して開くだけで済みます（Windows の Edge・Chrome、iPhone の Edge（ファイル転送サービスからダウンロードして開いた）でコードが出て、［コピー］と控えの PDF の保存もできることを確かめました。iPhone の Edge では、控えの PDF は Edge のダウンロードの一覧に残ります）。途中の記録はそのブラウザの中にあるので、終わるまで同じ端末・同じブラウザで開き、閲覧データを消さないように伝えてください。途中で資料を直して配り直すと、それまでの記録は使えず最初からになります。
+
+\begin{Verbatim}[fontsize=\small]
+# slide 1
+@course id=dsp2026 title="ディジタル信号処理" term="2026 後期" submit="https://…（小テストのページ）"
+# slide 4
+@quiz id=q1 q="PSNR の単位は？" choices="dB|%|秒" answer=1 explain=slide:15
+# slide 14
+@summary
+\end{Verbatim}
+
+\begin{enumerate}
+  \item \textbf{デモ（0.26.0）}: 見せるための資料では、\ui{デモ用の在籍番号（自動で入れる）}（例: DEMO-0001）と \ui{デモ: 代理モードで正しい選択肢を自動で選ぶ} で、在籍番号もクイズも自動で進みます（チュートリアル。公開鍵はデモ用で秘密鍵は捨ててあるので集計はできません）。授業の資料では使いません
+  \item \textbf{在籍番号}: \code{@course} があると在籍番号を聞きます。始め（既定。入れるまで進めない）か、まとめのとき（設定\ui{在籍番号を聞くとき}。それまでの記録をその在籍番号に移す）。大文字・小文字・全角を問わず半角の大文字にそろえ（講師の照合も同じ）、形は設定の正規表現で確かめます。設定\ui{在籍番号を 2 回入れる (確認)} で欄が 2 つになり、同じ番号のときだけ始めます（2 つ目の欄には前回の番号を入れない）。記録は\textbf{見ている PC の中だけ}に残り（ブラウザの中、MATLAB は \code{\%LOCALAPPDATA\%\textbackslash asl\textbackslash learning}・\code{\textasciitilde/.local/share/asl/learning}）、開き直すと続きから始まります。在籍番号の画面の\ui{この在籍番号の記録を消して最初から}を 2 回押すと、その在籍番号の記録を消します（1 回目は確かめるだけ。0.35.0 から）。消したあとは在籍番号の画面のままで、番号を確かめて\ui{始める}を押すと最初から始まります（0.35.1 から）
+  \item \textbf{順に見る}: \code{@course} があると先のスライドへ飛べません（\ui{順に見ないと先へ進めない}）。\ui{1 枚を見る時間の下限}を決めると、初めて見るスライドはその秒数まで次へ進めません
+  \item \textbf{正解するまで進めない}: 設定\ui{正解するまで次へ進めない}かクイズごとの \code{pass=yes}。間違えると正解は見せずに\ui{もう一度}
+  \item \textbf{解説 → もう一度}: \code{explain=slide:15}（\code{slide:15-16} で複数枚）があると\ui{📖 解説を見る}を出し、読み終えるとクイズに戻ります。解説のスライドはふつうの順では飛ばします
+  \item \textbf{選択肢の並び}: \ui{選択肢の並びを学生ごとに変える}（\code{shuffle=yes}）で教え合いを防ぐ（教室で番号で答えさせるときは使わない）
+  \item \textbf{練習テスト}（任意）: \code{group=final} のクイズと \code{@summary test=final pass=60}。手元（ページ）で採点した点なので\textbf{成績には使わない}（まとめに「この点数は練習です」）
+  \item \textbf{まとめ}（\code{@summary}）: 課題ごとの回数・1 回目の正誤・結果と\textbf{修了証のコード}。\code{test=} が無ければ「まとめテストは学務情報システムの小テストで受けてください」（設定\ui{提出先の名前}で変えられる）と手順（コピー → 提出先を開く → 小テストに答えてコードを貼り、1 回で提出）。ボタンは\ui{📋 コピー}\ui{📝 提出先を開く}\ui{📄 控えの PDF を保存}\ui{✅ 終了する}（発表窓は閉じ、ブラウザは「お疲れさまでした」の画面。コードをまだ出していなければ一度確かめる。まとめの後にスライドがあれば先にそれを見せ、右上の\ui{✅ 閉じる}で終わる。0.37.2）。最後のスライドで \key{→} は「これで終わりです」。コードが出るのは、まとめまでのスライド（解説を除く）を全部見て課題に答えたときだけ（\code{seen=no} で枚数は問わない）
+\end{enumerate}
+
+\textbf{修了証のコード}（\code{ASL1-…}。在籍番号・日時・学習の時間・見た枚数で 110 文字ほど）は講師の\textbf{公開鍵}で暗号化してあり、読めるのは講師の\textbf{秘密鍵}だけ、1 文字でも変えると開けません。控えの PDF（A4 横）には、コードに入れた情報・修了証の番号・コード・QR コードが載ります。
+
+\textbf{講師の準備}（「プラグイン」のタブの\ui{修了証の鍵と集計…}がブラウザでページを開きます。MATLAB が無くても \code{plugins/course/tool.html} で同じ。ページはネットワークに何も送りません）:
+\begin{enumerate}
+  \item 科目の始めに鍵の組を作ります（合言葉を付けられます）。\code{…\_public.json} を設定\ui{修了証の公開鍵}に入れて書き出すと、資料に公開鍵が入ります。\code{…\_private.json}（秘密鍵）は講師だけが持ち、資料・共有フォルダ・メールに入れません
+  \item コードに入れる情報は設定の\ui{コードに入れる: …}で選びます（在籍番号はいつも入る。少ないほど短い）
+  \item \textbf{学務情報システムの小テストに、まとめテストの設問と、自由記述の設問「修了証のコード」を置きます}（提出は 1 回）。システムが在籍番号・時刻・点数を記録し、採点します。小テストの URL を \code{@course submit=} か設定\ui{提出先の URL} に書くと、まとめに\ui{📝 提出先を開く}（ページを開くだけ）
+\end{enumerate}
+
+\textbf{集計}: 小テストの回答状況を CSV に書き出し、ページに秘密鍵・合言葉・その CSV を渡すと表になります（CSV で保存。Shift\_JIS・題の行のあとの見出しもそのまま読み、行の番号は CSV の行）。\textbf{小テストの点}（学務情報システムが採点した点数・正解数。成績にはこれを）、コードの中身（在籍番号・課題・見た枚数・学習の時間・日時・番号）、\textbf{アカウント}（回答の在籍番号とコードの在籍番号が同じか）、\textbf{注意}（同じコードを別の人も・同じ在籍番号が複数・資料の版が違う・学習の時間がずっと短い・コードの日時が解答日時より後）。MATLAB では \code{asl.openCertCodes("EnqueteAnswerStatusCsvExport.csv", 秘密鍵, Passphrase=…)}（列 \code{serverScore}・\code{serverCorrect}）、鍵は \code{asl.certKeys}。
+
+\textbf{受講生にできること・できないこと}（秘密鍵を知らない受講生が資料を調べてずるをしようとしたとき）:
+\begin{itemize}
+  \item \textbf{できてしまう}: 資料（HTML）からクイズの正解・合格点・公開鍵を読む、PC の中の記録を消して練習テストや課題をやり直す、公開鍵と資料のプログラムで好きな中身の「正しく開けるコード」を作る、控えの PDF の表示を書き換える（講師はコードで見るので無意味）、友だちに自分の在籍番号で通してもらう
+  \item \textbf{できない}: 他人のコードの中身を読む（秘密鍵が要る）、コードを書き換える（開けなくなる）、他人のコードを自分のものとして出す（回答の在籍番号とコードの在籍番号が合わず「要確認」）、提出した人・時刻をごまかす、小テストの点数をごまかす（学務情報システムのサーバーが記録・採点する）
+\end{itemize}
+手軽なずるには備えもあります（先へ飛べない・見る時間の下限・選択肢の並び・記録の印・表の注意）。修了証のコードは\textbf{受講生の自己申告を、打ち間違い・書き換え・写しから守るもの}で、点数の証明にはなりません。
+
+%=============================================================
+\section{プラグイン}\label{sec:plugins}
+%=============================================================
+
+演出は「プラグイン」として足されています。組み込みは 6 つ（背景・前景 scene、キャラクター cast、グラフ chart、MATLAB の描画 live、クイズ・分岐 quiz、学習の記録・修了証 course）で、「プラグイン」のタブに一覧が出ます。自分で足すこともできます（宣言だけのものと MATLAB のコードのもの。作り方は \code{PLUGINS.md}、ひな形は \code{asl.newPlugin("名前")}）。
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{app-plugins.png}
+\end{center}
+
+\subsection{自分のプラグイン（宣言だけ。\code{@theme} など）}
+
+よく使う背景・前景・表情の組み合わせを「ひな形」にして 1 行で呼び出せます。中身は \code{plugin.json} と画像だけで、コードは持ちません（コードを含むプラグインは組み込みだけ）。見本は \code{samples/plugins/example-theme/}。
+
+\begin{Verbatim}[fontsize=\small]
+"type": "preset", "directives": ["theme"],
+"presets": { "qa": ["bg color=#10243a margin=0.05", "fg text=\"Q&A\" at=0.9,0.08", "expr thinking"] }
+\end{Verbatim}
+
+台本には \code{@theme qa}（\TeX{} は \code{\textbackslash asldirective\{theme qa\}}）。ひな形の 1 行は \code{@} 行から \code{@} を取ったもので、\code{\{名前\}} には同じ名前の引数が入ります。取り込みは「プラグイン」のタブの \ui{取り込む…}（\code{plugin.json} のあるフォルダを選ぶ。開いている台本も読み直して、新しい \code{@} 行を読みます）。展開した結果は組み込みのプラグインが描くので、ブラウザ版・PWA でもそのまま動きます。
+
+\subsection{MATLAB のコードのプラグイン（MATLAB で発表するとき）}
+
+MATLAB の関数で図を描き、発表中の出来事（スライドの切り替え・クイズの答え・クリック）に応えて描き直せます。見本は \code{samples/plugins/live-poll/}（クイズの答えをその場で数えて棒グラフに）。\code{plugin.json} は \code{"type": "matlab"}、クラスは \code{asl.LivePlugin} を継いで \code{render}（書き出すときの絵）と \code{onEvent(ev, api)}（\code{api.show}・\code{api.say}・\code{api.goto} など）を書きます。
+
+\begin{warn}{初めて使うときに確認します}
+  MATLAB のコードを含むプラグインは、初めて使うとき（コードを直したときも）アプリが実行してよいか確認し、許可したものだけを動かします（設定タブの「プラグイン」の一覧で選んでから \ui{許可を取り消す}）。実行するのは利用者のプラグインのフォルダのものだけで、配った資料の中のコードは実行しません。ブラウザ版・PWA では書き出したときの絵が出ます。
+\end{warn}
+
+\subsection{アドオン（キャラクター・プラグインをまとめて足す）}
+
+アドオンは、キャラクター・プラグイン・\TeX{} のテーマ・設定の値を 1 つにまとめたフォルダです（目印は \code{slideaddon.json}）。\ui{プラグイン} のタブの \ui{アドオン…} で、足したり外したりできます。
+
+\begin{description}
+  \item[\ui{追加 (フォルダ)…}] フォルダを選んだ場所のまま使います。
+  \item[\ui{取り込む (zip)…}] zip に固めたアドオンを取り込みます。
+  \item[\ui{外す}] 登録を外します。
+\end{description}
+
+アドオンのキャラクターは「登場する人」の姿の一覧に出ます。プラグインは、利用者のプラグインと同じ扱いです（ページの JS は使わず、MATLAB のコードは初めて使うときに確認します）。登録は VoicedSlide・RefactoredSlide と共通で、1 つのアプリで足せばほかのアプリでも使えます。
+
+アドオンはだれでも作れます。窓の \ui{ひな形を作る…} でひな形ができます。作り方は SlideCore の \code{ADDONS.md} にあります。
+
+%=============================================================
+\section{キャラクター}\label{sec:char}
+%=============================================================
+
+\subsection{ミッピー（既成）}
+
+\begin{itemize}
+  \item MSIP Lab のロゴのマーク（立方体の 3 面をばらした青・緑・橙）をからだにし、研究室のアニメーションと同じ 16 コマで回ります。
+  \item 顔は \textbf{M}（まゆ）・\textbf{S}（横にした 1 つの S が両目）・\textbf{I}（鼻）・\textbf{P}（横にした口とベロ）。小さな角つき。
+  \item 右手（こちらから見て左）に、先が\textbf{人差し指の形の杖}。指さしはこの杖で行います。反対側には先が\textbf{ハート}のしっぽ。
+  \item 性格は「いたずらっ子だけど憎めない。無邪気で純粋。自信たっぷりに見えるけど少しおっちょこちょいで、本当は恥ずかしがり屋」。相棒の口調にも反映されます。マイクで「ミッピー」と呼んでも答えます。性格はキャラクターのタブの \ui{性格} でプロジェクトごとに書き換えられます（お絵かきパッドで描くキャラクターは \ui{性格} の欄で決めます）。
+\end{itemize}
+
+\subsection{自分で描く（お絵かきパッド）}
+
+登場する人のタブ → \ui{✏️ 新しく描く…} で開きます。
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{app-draw.png}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{部品ごとに描きます}: からだ・あたま・目（ふつう / とじる / にっこり）・口（とじる / 半開き / 開く / 笑顔）・まゆ・左右のうで・おまけ。最低限\textbf{からだ}と\textbf{あたま}があれば動きます。
+  \item \textbf{下絵のガイド}に合わせて描くと、うなずき・手振り・指さしが自然に回ります。「指さす」の手は右上 45° に描く約束です。
+  \item \ui{画像を取り込む…} で、紙に描いてスキャンした画像を部品にできます（白い背景は透明に）。
+  \item 右の「できあがり」で、表情・しぐさ・口パクをその場で確かめます。
+  \item \ui{保存} で同期されないフォルダに保存されます（Linux: \code{~/.local/share/asl/characters/}、Windows: \code{%LOCALAPPDATA%\asl\characters\}）。
+  \item ミッピーはこのパッドでは直せません（マークの 16 コマと鼻の層がパッドの部品にないため）。\code{tools/makeMsipCharacter.m} を直して実行します。
+\end{itemize}
+
+%=============================================================
+\section{声・聞き取り・相棒（chat）}\label{sec:voice}
+%=============================================================
+
+\subsection{役と声（メインとサブ）}
+
+登場する人のタブで、役ごとに姿と声を選びます（姿と声は一対一ではありません）。
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+  \toprule
+  役 & 何をする & 姿 & 声 \\
+  \midrule
+  メイン（プレゼンター） & スライドのセリフを読む（読んでいる間、口が動く） & 出さない／マスコット／似顔絵（線画）／似顔絵（生成） & 自分で話す／吹き込み／音声合成（メインの声） \\
+  サブ（アシスタント） & \code{@say}・質問・相棒の返事を言う & 同じ & 音声合成（サブの声）／出さない \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\begin{description}
+  \item[メインの声：自分で話す（既定）] 声は流れず、キーで送ります。
+  \item[メインの声：吹き込み] VoicedSlide の \ui{● 録音} で録った自分の声（\code{<出力先>/takes/slideNN.wav}。同じ PDF を同じ出力先で開けばそのまま。別の場所は \ui{吹き込みのフォルダ}）を流して自動で進みます。吹き込みの無いスライドはメインの声の音声合成で代読します。\code{[*語]} の時刻は、録音中のクリックが同じ数ならその時刻、無ければ PC の中の whisper.cpp の文字起こし、それも無ければ文字数の比。
+  \item[メインの声：音声合成] セリフ全体を設定の「声（音声合成）」の\textbf{メインの声}（VoicedSlide と同じ設定）で読み、\code{[*語]} の時刻にポインタが進み、読み終えると次へ進みます（\ui{読み終えたら次のスライドへ進む}）。同じスライドで \key{→} \key{←} で段階を動かすか、右下のインジケータの段階の丸をクリックすると、その段階の初めから読み直します（番号をクリックすると始めから。0.36.0 から）。セリフの後の段階（クイズ・まとめ）では止まります。\key{N} でメインの声の on / off、\key{S} で字幕。学習用に \ui{読み終えるまで先に進めない}・\ui{セリフの無いスライドは飛ばす}。
+  \item[サブの声] 設定の「声（音声合成）」の\textbf{サブの声}（\ui{サブの声のエンジン / 名前 / 話速}。空ならメインと同じ）。メインと別の声にすると自然です（例：メイン = Open JTalk の M001、サブ = Mei。名前は pyopenjtalk なら \code{mei} / \code{m001}、Kokoro なら声の id）。\key{M} でサブの声の on / off（吹き出しは残る）。
+  \item[サブが質問する] \ui{学生の代わりに質問する} をオンにすると、メインが自分で話すとき、\ui{何枚ごと} に最後の段階で手を上げて質問します（Ollama があればスライドの内容からサブの性格で、無ければ定型文）。
+  \item[姿が無くても声だけ] メインの姿を出さずに音声合成にすると声だけで読み上げます。サブの姿を出さずに音声合成にすると、\code{@say} や質問の声が流れ、吹き出しの代わりに字幕に出ます。
+  \item[一部のスライドでだけメインの姿（0.26.0）] \ui{メインの姿を出すスライド} を「台本に @char main のあるスライドだけ」にすると、\code{@char main}（TeX では \code{\textbackslash aslchar\{main\}}）を書いたスライドでだけメインの姿が立ち、ほかは声だけで読みます。姿には資料と一緒に置いたフォルダ（character.json のある所）も選べます（JSON には相対パス）。チュートリアルの「メインとサブ（役と声）」の頁がこの使い方です。
+\end{description}
+よくある組み合わせ：自分で話してマスコットが合いの手（既定）＝メイン 姿なし・自分で話す／サブ ミッピー。自分の似顔絵が自分の声で読む＝メイン 似顔絵・吹き込み／サブ ミッピー（別の声）。マスコット 1 人が全部読む（0.23 までの代理モード）＝メイン ミッピー・音声合成／サブ 出さない。自分で話してマスコットが質問する（相棒モード）＝サブ 質問する。役や声を変えたら \ui{② 書き出し} をやり直します。0.23 までの \ui{セリフを読む人}・\ui{メイン}・\ui{相棒} の設定は、開くときに自動で読み替えます。
+
+\subsection{声（音声合成）}
+
+\code{@say} と \code{@cue say=} のセリフとナレーションは、\ui{② 書き出し} のときにまとめて合成されます（条件が同じなら使い回し）。発表中はページがそのまま再生し、音の大きさから作った包絡線で口が動きます。使う音声合成は設定タブの「声（音声合成）」で、\textbf{メインの声}（\ui{メインの声のエンジン / 名前 / 話速}。VoicedSlide と同じ設定。Open JTalk の声・Kokoro の声もメイン）と\textbf{サブの声}（空ならメインと同じ）の 2 つ。合成できない環境では吹き出しだけになります。VoicedSlide で学習した自分の声（Style-Bert-VITS2）も、\ui{メインの声のエンジン} を Style-Bert-VITS2 にし、\ui{Style-Bert-VITS2 のモデル} の \ui{…} で選べます（選ぶ窓は \texttt{model\_assets} から始まります。\texttt{\_s} の後ろの数がいちばん大きいファイルが最後のモデル）。\ui{🎬 発表を録画する} は、最後まで自動で上演し（メインの声が吹き込みならその声で、ほかはメインの声の音声合成で）、画面を録って、合成済みの声を時刻に置いた MP4（\code{<出力先>/<題名>.mp4}）を作ります（設定は変わりません）。押すと注意を出して確かめ、録画の間は「録画中」の窓に進み具合が出ます（\ui{■ 録画を止める} か発表窓で Esc で止められ、そこまでの動画ができます）。
+
+\subsection{言語}\label{sub:english}
+
+\ui{音声の言語}（日本語 / English）は、指し棒の位置探しとメインの声の読み上げに使う台本の言語です（英語は \code{@en} の下、TeX は \code{\textbackslash narration[en]\{…\}}）。\ui{字幕の言語}（なし / 日本語 / English / 両方）は読み上げの字幕。\ui{字幕} を「台本のセリフ」にすると、読み上げの無いとき（メインが自分で話すとき）に段階ごとの文を字幕に出します。長い字幕は \ui{字幕 1 枚の文字数}（日本語 40・英語 80）ごとに分けて順に出します。読み上げは声に合わせて、台本の字幕は \ui{台本の字幕を送る速さ}（1 秒に日本語 8 字・英語 15 字）で次へ送ります（最後の 1 枚は次の段階まで。0 なら分けない）。\ui{発表画面の言語} は案内・キーの一覧・音声合成の表示の言語です。
+
+\textbf{英語の声（Kokoro）}: 英語のセリフを自然な英語の声で読ませるには \textbf{Kokoro}（Kokoro-82M。Apache-2.0。PC の中で動き、GPU は不要）を使います。\path{~/.local/share/slc/kokoro}（Windows は \path{%LOCALAPPDATA%\slc\kokoro}）に Python の環境 \code{python}（kokoro-onnx と soundfile）とモデル \code{models} を置き（手順は VoicedSlide のマニュアル）、\ui{メインの声のエンジン}（サブは \ui{サブの声のエンジン}）を Kokoro、\ui{音声の言語} を English にして \ui{Kokoro の声} を選びます。Kokoro は日本語を読めないので、キャラクターのセリフ（\code{@say}・\code{@cue say=}）には英語を \code{en="…"} で添えます。読み違いは辞書の \code{lang} の列を \code{en} にした行で直します。英語のセリフの印を \code{[*英語|スライドの日本語]} と書けば、スライドが日本語のままでも指せます。
+
+\subsection{読み替え辞書（読み方）}\label{sub:dict}
+
+英語の名前などを合成音声が読み間違えるときは、\ui{読み替え辞書} のタブ（0.34.0）で読みを登録します。\ui{行を追加} で表記・読み・言語（ja / en。空欄は ja）を入れると、すぐ PDF の横の \code{<PDF 名>_dict.csv}（VoicedSlide と同じ \code{from,to,lang} の形）に保存し、次に PDF を開いたときも自動で使います。読み上げだけに使い、字幕は元の表記のまま。\ui{辞書を読込…}・\ui{名前を付けて保存…} もあります。CSV を直接書いて置いてもかまいません。変えた読みは次の \ui{② 書き出し} で声に入ります。チュートリアルの辞書 \code{docs/tutorial/animatedslide-tutorial_dict.csv} が見本で、AnimatedSlide は「アニメーテッドスライド」と読ませています。
+
+日本語の声は、辞書に無い英単語をアルファベットの羅列で読みます（clone →「シー・エル・オー・エヌ・イー」）。\textbf{e2k}（英語をカタカナにする小さなモデル）を \path{~/.local/share/slc/e2k}（Windows は \path{%LOCALAPPDATA%\slc\e2k}）に入れておくと、日本語のセリフの英単語をカタカナの読みにしてから声を作ります（clone → クローン）。入れ方は VoicedSlide と共通です（VoicedSlide のマニュアルの「英単語の読み（e2k）」）。すべて大文字の略語（PSNR）や英単語らしくない語（tmux）は今までどおり 1 文字ずつ読み、読みが違う語は辞書で直します（辞書が先に効きます）。
+
+\subsection{相棒（chat）}
+
+\textbf{相棒（文字・マイクで話しかけると答える）は、MATLAB のアプリの発表窓だけで使えます}。1 ファイルの HTML・.aslpres・PWA では使えません。書き出しのときに作ったもの（サブの質問・\code{@say}・吹き出し・声）は、HTML などでもそのまま動きます。
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{app-tab3.png}
+\end{center}
+
+\begin{enumerate}
+  \item 相棒のタブで Ollama のモデルを選び（小さいモデルほど速い。\code{qwen2.5:7b} で 3〜6 秒）、\ui{相棒を始める}。
+  \item 欄に書いて \key{Enter}。発表窓が開いていれば、返事はキャラクターの吹き出しと声で出ます。
+  \item 使うマイクを、ボタンの左の欄で選びます（空なら Windows などで既定にしたもの。欄を開くたびに一覧を読み直します。設定タブの \ui{マイク} と同じで、どちらで選んでもそろいます。聞いている最中に変えると、新しいマイクで聞き直します）。
+  \item \ui{🎙 マイクを聞き始める} にすると、発表者の声を whisper.cpp で聞き取り、\textbf{キャラクターの名前で呼んだとき}か\textbf{質問の形}のときに答えます。ほかは相づちだけです。
+  \item 決まった反応: 「難しい」「よくわからない」→ 励ます、「よくわかった」→「さすが！」、テストに出る問題 → 一緒に悩む。
+\end{enumerate}
+
+\begin{note}{外に出さない}
+  話しかけた言葉と発表者の声は、この PC の中だけで処理します（文字起こしは whisper.cpp、返事は Ollama の localhost、声は PC の音声合成）。会話の本文はアプリの画面には出ますが、ログと記録には件数しか残しません。
+\end{note}
+
+%=============================================================
+\section{発表中の操作}\label{sec:present}
+%=============================================================
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}X@{}}
+  \toprule
+  操作 & 動き \\
+  \midrule
+  クリック / \key{→} / \key{Space} / \key{PageDown} & 次の段階（最後の段階の次でスライドを送る） \\
+  右クリック / \key{←} / \key{PageUp} & 前へ \\
+  ホイール & 次 / 前 \\
+  \key{Shift}+\key{→} / \key{←} & スライド単位で送る \\
+  \key{Home} / \key{End} & 最初 / 最後のスライド \\
+  \key{Shift}+クリック & その場をポインタで指す \\
+  タッチ（スマホ・タブレット） & タップで次へ、左へ払うと次・右へ払うと前、長押しでその場をポインタで指す \\
+  左右の ‹ › & 前へ / 次へ（スライドの左右の端の上下の真ん中。4:3 のスライドを横長の画面で見ると、左右の黒い余白の中） \\
+  \key{F} / \key{Esc} & 全画面 / 全画面をやめる \\
+  \key{B} / \key{L} / \key{P} & 暗転 / ロゴを出し入れ / ポインタを消す \\
+  \key{G} & 背景の動き（カメラワーク・動画）を止める・動かす \\
+  \key{C} / \key{.} & キャラクターを出し入れ / 暗転 \\
+  \key{[} / \key{]} & グラフのパラメータの値を変える（無ければ系列の強調） \\
+  \key{Enter} / \key{Backspace}・\key{↓} / \key{↑} & 次へ / 前へ・次 / 前のスライド \\
+  \key{O} & 別のファイルを開く（ブラウザ版・PWA） \\
+  \key{1}〜\key{9} & クイズが出ているとき: その番号で答える \\
+  \key{N} / \key{M} / \key{S} & メインの声（読み上げ）の on / off / サブの声の on / off（吹き出しは残る） / 字幕の出し入れ（発表の途中でもいつでも） \\
+  \key{A} & 字幕の言語を替える（日本語 → English → 両方。日本語と英語の両方のセリフがある資料で。ブラウザ版は右上の「あA」でも。始めは設定の\ui{字幕の言語}） \\
+  \key{<} / \key{>} & 再生の速度を遅く・速くする（×0.75・×1・×1.25・×1.5・×2。声の高さは変わらない。ポインタ・字幕も同じ速さで進む。ブラウザ版は右上の「×1」でも（押すたびに順に替わる）。資料を開き直すと ×1） \\
+  \key{R} & リピート再生の on / off（最後のスライドを読み終えたら最初から続ける。展示・会場で流し続けるとき。読み上げで自動で進むときだけ効く。ブラウザ版は右上の「🔁」でも。資料を開き直すと off） \\
+  \key{T} & スライドの一覧（設定の［スライドの一覧］を on にした資料で。ブラウザ版は右上の格子の印のボタンでも）。縮小図をクリックするか、矢印で選んで \key{Enter} を押すと、そのスライドの始めへ移る。\key{Esc}・\key{T}・右上の × で閉じる。読み上げの途中で開くと、開いている間は一時停止し、動かずに閉じると続きから読む。［読み終えるまで先に進めない］の資料では今のスライドより先、正解するまで進めないクイズのある資料ではまだ行っていないスライドは、薄く出て選べない \\
+  \key{K} & 一時停止・続ける（メインの声が読むとき。声・ポインタの段階・字幕・次のスライドへの送りを止め、もう一度押すと止めたところから続ける。ブラウザ版は右上の ⏸ でも。止めている間に手で動かすと、そこから普通に読む） \\
+  \key{?} / \key{H} & キー操作の一覧（クリック・\key{Esc} で閉じる。ブラウザ版は左上の「?」ボタンでも） \\
+  \bottomrule
+\end{tabularx}
+
+最初のクリック（かキー）まで「クリックして始めます」の案内が出ます（スマホ・タブレットでは「タップして始めます」）。左右の ‹ › は、ふだんは控えめにしています（マウスでは動かしたときだけ、スマホ・タブレットでは薄く出て、さわると数秒はっきり出る。吹き出しが出ている間はさらに薄く）。ブラウザ版では右上に小さなボタン（全画面・字幕・メインの声の読み上げ）も出ます。iPhone の Safari・Edge はページの全画面ができないので、ホーム画面に追加して開くか、横向きにしてください（全画面のボタンを押すとそう出ます）。Teams（SharePoint）にアップロードした HTML をスマホで開くと、Teams のプレビューの中ではスクリプトが制限されて動きません（「Script error.」）。ファイル名の右の \ui{…} → \ui{コピーを送信} で Edge などのブラウザに渡すと、ふつうのページとして開き、声も出ます。PC では \ui{…} → \ui{開く} → \ui{アプリで開く} で、ブラウザで開いて声が出ます。発表窓は設定の \ui{発表窓を出すモニタ}（既定 2。ないときは 1）に全画面で開きます。
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{presenter.png}\\[1mm]
+  {\small 発表窓。\code{act=point} でミッピーが杖の先でポインタを指す}
+\end{center}
+
+\clearpage
+\appendix
+%=============================================================
+\section{tex（beamer）にセリフと演出を書く}\label{app:tex}
+%=============================================================
+
+beamer で作っているときは、\TeX{} の各フレームにセリフと演出を書けます。組版すると PDF に埋め込まれ、アプリが読み戻します。
+
+\textbf{ひな形}：\code{templates/animatedslide-template.tex}（4 枚。セリフ・\code{@} 行の命令・\code{\textbackslash pointhere} の例）を写し、アプリの \ui{選ぶ…} で開くと組版して読み込みます（写した先でもそのまま組版できます）。英語版は \code{animatedslide-template-en.tex}（\code{\textbackslash narration[en]} だけで書く。設定タブの \ui{音声の言語} を English に）。
+
+\begin{Verbatim}
+\usepackage{aslnarration}          % latex/ にある (s2vnarration.sty を読み込む)
+...
+\begin{frame}{段階ごとの演出}
+  \narration{段階ごとの演出は[*アットキュー|@cue]で書きます。}
+  \aslchar{msip 0.89,0.97 scale=0.23}
+  \aslcue{mark:1 expr=thinking act=point}
+\end{frame}
+\end{Verbatim}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}X@{}}
+  \toprule
+  命令 & 台本の \code{@} 行 \\
+  \midrule
+  \code{\narration{…}} / \code{\narration[en]{…}} & セリフ（日本語 / 英語） \\
+  \code{\aslchar{msip right scale=0.5}} & \code{@char} \\
+  \code{\aslexpr{happy}} & \code{@expr} \\
+  \code{\aslsay[bubble]{…}} & \code{@say} \\
+  \code{\aslcue{mark:1 expr=… act=…}} & \code{@cue} \\
+  \code{\aslchart{id= kind= data= x= y= …}} & \code{@chart}（CSV は TeX と同じフォルダ） \\
+  \code{\asldirective{bg image=room.png}} & そのほかの \code{@} 行（先頭の \code{@} は書かない。\code{@bg}・\code{@quiz}・\code{@theme} など） \\
+  \code{\pointhere{名前}} & セリフの \code{[*@名前]} で指す位置を記録 \\
+  \bottomrule
+\end{tabularx}
+
+\code{AnimatedSlideApp("x.tex")} か \ui{選ぶ…} で \TeX{} を開くと組版します（LuaLaTeX）。セリフは表示だけになり、直すときは \TeX{} を直して \ui{再組版}。\code{docs/tutorial/animatedslide-tutorial.tex} がこの書き方の見本です。
+
+\textbf{アプリでセリフを直したいとき}（0.33.0）: スライドのタブの \ui{📝 台本で編集する…} で、\TeX{}（や pptx のノート）のセリフと \code{@} 行を台本 \code{<PDF 名>_script.md} に書き出します。それからはその台本を使い（設定の \ui{セリフの元} が「台本 .md」になる）、アプリで編集・\ui{台本を保存}・\ui{開く…} ができます。\TeX{} を直しても台本のセリフは変わりません（スライドは \ui{再組版} で作り直せます）。\TeX{} のセリフに戻すには \ui{セリフの元} を「\TeX{}・pptx のセリフ」に。\code{[*@名前]} は台本でもそのまま使えます（\ui{VoicedSlide 用に書き出し} では \code{[*x,y]} に直します）。
+
+\subsection*{PowerPoint（.pptx）のノートに書く（0.32.0）}
+PowerPoint で作っているときは、各スライドの\textbf{ノート}に、台本（.md）の 1 枚分と同じ書き方でセリフと演出を書けます（\code{[*語]}・\code{@en}・\code{@rate}、\code{@char}・\code{@say}・\code{@cue}・\code{@quiz}・\code{@course} などの \code{@} 行）。
+\begin{itemize}
+  \item \code{AnimatedSlideApp("x.pptx")} か \ui{選ぶ…} で .pptx を開くと、PowerPoint（Windows）で PDF に書き出して開きます。セリフは表示だけになり、直すときはノートを直して保存し、\ui{再組版} を押します。
+  \item 非表示のスライドは除きます。ノートに \code{@click} だけの行を書いたスライドは、アニメーションのクリックの段階ごとに別のページ（セリフ）になります。
+  \item PowerPoint の無い PC（Linux・macOS）では、PowerPoint で書き出した PDF を同じ名前で .pptx の横に置けば、それを使います。このとき \code{@click} の段階はページに分かれません。
+  \item \code{\textbackslash pointhere} に当たるものはありません。ポインタは \code{[*語]} か \code{[*x,y]} で指します。
+  \item \ui{VoicedSlide 用に書き出し} では、ノートから \code{@} 行を抜いた台本と PDF を書きます。
+\end{itemize}
+
+%=============================================================
+\section{配布する（MATLAB の無い PC で見せる）}\label{app:dist}
+%=============================================================
+
+\ui{📦 配布用に書き出し}（または \code{asl.exportPackage} / \code{asl.exportStandalone}）で、\code{<出力先>/dist/} に 3 つの形ができます。どれもスライド送り・段階・ポインタ・ミッピーの表情としぐさ・吹き出し・合成済みの声と口パク・マークのアニメーションが動きます。相棒とマイクは MATLAB が要るので入りません。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.28\linewidth}XX@{}}
+  \toprule
+  形 & 開き方 & 向いている場面 \\
+  \midrule
+  \code{名前.aslpres}（コンテンツファイル。zip） & 専用ビューワー / PWA / \code{AnimatedSlideApp(}\allowbreak\code{"x.aslpres")} & 発表のファイルだけを渡す \\
+  \code{名前_web/}（フォルダ） & \code{index.html} をダブルクリック & USB メモリや共有フォルダで配る \\
+  \code{名前.html}（1 ファイル） & ダブルクリック & メールや LMS で配る（チュートリアルで 9 MB） \\
+  \bottomrule
+\end{tabularx}
+
+読み上げ（メインの声が全部読む）の資料は声が大半を占めるので、1 ファイルの HTML は \code{asl.exportStandalone(viewerDir, "名前.html", Single=true, Mp3=true)} で声を MP3（モノラル 64 kbps）にすると数分の 1 になります（\code{ffmpeg} が要ります。無いときは WAV のまま）。MATLAB Drive で配っている \code{AnimatedSlide入門.html}（チュートリアル。ダブルクリックでブラウザが開き、ミッピーが最後まで読みます）もこの形です。
+
+\textbf{閲覧用の合言葉}（0.38.0）: 設定の\ui{配布: 1 ファイルの HTML に閲覧用の合言葉を付ける}をオンにすると、\ui{📦 配布用に書き出し}のときに合言葉（8 文字以上）を 2 回聞き、1 ファイルの HTML の中身（画像・声・セリフ・クイズ）を暗号化して埋め込みます（\code{Passphrase=}。PBKDF2-SHA256 → AES-256-GCM）。開くと合言葉の画面が出て、合っていればブラウザの中で戻して始まります（ネットには何も送りません）。
+\begin{itemize}
+  \item 守れるのは「ファイルが外に出ても、合言葉を知らない人は中身を読めない」ことまで。合言葉を知る人は誰でも開け、後から取り消せません。開いた後の録画も防げません（見る人を管理するなら SharePoint・Teams の共有の権限）
+  \item 短い合言葉・推測しやすい合言葉は使わない（ファイルを手に入れた人は手元で何度でも試せる）。合言葉は保存しないので、忘れると作った人も開けません
+  \item 合言葉はファイルと別の経路で伝える。\code{.aslpres}・フォルダ・録画と一緒に作る HTML には付きません
+\end{itemize}
+
+資料が何本もあるときは、次のように呼ぶと、共通のスクリプトを \code{site/asl/} に、資料ごとの素材を \code{site/talk1_files/} にまとめられます（資料を足すたびに同じ \code{Shared} で呼ぶ）。
+\begin{Verbatim}
+asl.exportStandalone(viewerDir, "site/talk1.html", Shared="asl")
+\end{Verbatim}
+
+発表が何本もあって一覧から選ばせたいときは \code{asl.exportSite("site", Add="talk1.aslpres")} で、\code{site/index.html}（一覧）・\code{site/viewer/}（共通のビューワー = PWA）・\code{site/talks/*.aslpres} ができます（Web サーバーに置いて使う）。
+
+\paragraph{専用ビューワー}
+\begin{itemize}
+  \item \textbf{PWA}（ブラウザだけで動く）: \code{docs/pwa/} を Web サーバーに置きます（GitHub Pages なら \url{https://msiplab.github.io/AnimatedSlide/pwa/}。研究室のサーバーなどに置いてもかまいません）。開いたページに \code{.aslpres} をドロップするか、\code{?open=<URL>} で直接開けます。Chrome / Edge の「アプリとしてインストール」で自分の窓を持つアプリになり、一度開けばオフラインでも動きます。\code{?open=} で開いた資料（同じサーバーのもの）はブラウザに取っておかれ、オフラインでも同じ URL で開けます（オンラインのときは毎回新しいものを取り寄せます。0.10.1）。一度も開いていない資料は、オフラインでは \ui{ファイルを選ぶ} で手元の \code{.aslpres} を選びます。
+  \item \textbf{MATLAB Compiler の単独アプリ}: \code{addpath tools; buildViewerApp} で \code{dist/viewer-app/AnimatedSlideViewer} を作ります。MATLAB の無い PC では同じ版の MATLAB Runtime が要ります。
+\end{itemize}
+
+\begin{warn}{声の表示義務}
+  \code{.aslpres} の中には合成した声が入ります。pyopenjtalk（Mei）の声なら、公開するときに表示が要ります（\code{manifest.json} にも書いてあります）。
+\end{warn}
+
+\subsection{VoicedSlide で動画にする}
+
+\ui{🎞 VoicedSlide 用に書き出す}（または \code{asl.exportForVoicedSlide(cfg)}）で、\code{<出力先>/voicedslide/} に VoicedSlide の材料がそろいます。VoicedSlide を起動して \ui{プロジェクトを開く…} で \code{<名前>\_project.json} を開けば、セリフ・指し棒・声・字幕の動画をそのまま作れます（キャラクター・吹き出し・グラフは入りません。キャラクター入りの動画は \ui{🎬 発表を録画する}）。
+
+\begin{itemize}
+  \item \code{<名前>.pdf}: スライド。\TeX{} で書いた資料は、キャラクター・グラフの指示（\code{\textbackslash aslchar} など）を落として組み直したもの（埋め込みのセリフは日本語・英語・\code{\textbackslash pointhere} だけ）
+  \item \code{<名前>\_script.md}: 台本（.md）で書いた資料のとき。\code{@char}・\code{@cue} などを抜いた台本（\code{@en}・\code{@rate}・\code{[*語]} は残る）
+  \item \code{<名前>\_dict.csv}: 読み替え辞書（設定してあれば）
+  \item \code{<名前>\_project.json}: VoicedSlide の設定だけ（声・指し棒・字幕など、両方のアプリに共通の項目を写す）。パスは相対なので、フォルダごと別の PC に移せる
+\end{itemize}
+
+台本に保存していない変更があるときは、先に \ui{台本を保存} します。\TeX{} の資料は組版し直すので数十秒かかります。
+
+\textbf{声はキャラクターの声}（設定の \ui{キャラクターの声のエンジン / 名前 / 話速}。代理モードで読む声と同じ）になります（0.8.1）。声が pyopenjtalk（Mei）などの外部コマンドのときは、この PC のコマンドと、動画の「合成音声」の印の文字（「合成音声: Open JTalk (Mei, CC BY 3.0)」。Mei の表示義務のため）も設定に書きます。別の PC で開くときは、VoicedSlide の設定で声を選び直してください。
+
+%=============================================================
+\section{設定項目の一覧}\label{app:settings}
+%=============================================================
+
+\ui{設定} タブで変えられます（\ui{プロジェクトを保存} で \code{<PDF 名>_project.json} に保存され、同じ PDF を開くと自動で読まれます）。\textbf{設定はすべて画面から変えられます}。\code{project.json} を手で書く必要はありません（ファイルやフォルダの項目は、JSON と同じフォルダの下なら相対パスで保存されるので、リポジトリや共有フォルダに置いた設定は別の PC でもそのまま使えます）。キャラクターの位置・大きさ・背景・性格はキャラクターのタブ、相棒の返事に使うモデルは相棒のタブにあります。
+
+% 項目が多くページをまたぐので longtable (tabularx はページを分けられず、下に 300 pt あふれていた)
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.15\linewidth}@{}}
+  \toprule
+  見出し & 項目 & 内容 & 既定 \\
+  \midrule
+  \endfirsthead
+  \toprule
+  見出し & 項目 & 内容 & 既定 \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  画面 & 画面の言語 / Language & 日本語 / English（\ui{↻ 開き直す} で反映。この PC の設定） & 日本語 \\
+   & 画面の明るさ & OS・MATLAB に合わせる / ライト / ダーク & 自動 \\
+   & PDF の画像化 & pdftoppm / photoshop & pdftoppm \\
+   & 発表窓を出すモニタ & 2 台目があればそちらに全画面 & 2 \\
+   & 舞台の横幅 / 縦幅 & 発表画面の論理的な大きさ（スライドの画像の大きさにも使う） & 1920 / 1080 \\
+   & スライドの一覧 & on にすると、発表画面で \key{T}（ブラウザ版は右上の格子の印のボタン）を押して縮小図の一覧から好きなスライドへ移れる（質疑で前のスライドへ戻るときなど。発表中のキーの表の \key{T}） & off \\
+   & 発表画面のロゴ / 濃さ / 別のロゴの画像 & 左下 / 右下 / 右上 / 出さない、0〜1、PNG（キャラクター・似顔絵が立つ隅なら、スライドごとに空いている隅（右下 → 左下 → 右上）に移す） & 左下 / 0.75 / (空) \\
+  台本 & セリフの元 & \TeX{}・pptx のセリフ（表示だけ）か台本 .md（アプリで編集） & \TeX{}・pptx \\
+  登場する人（タブ） & メイン: 姿 / 声 / 位置 / 大きさ & 出さない・マスコット・似顔絵（線画）・似顔絵（生成）、自分で話す・吹き込み・音声合成（\ref{sec:voice}） & 出さない / 自分で話す / 左の外 / 0.5 \\
+   & メインの姿を出すスライド & いつも／\code{@char main} のあるスライドだけ（ほかは声だけ） & いつも \\
+   & サブ: 姿 / 声 / 質問する・何枚ごと / 位置 / 大きさ & 同じ、音声合成・出さない、on / off & ミッピー / 音声合成 / off・2 / 右の外 / 0.5 \\
+  読み上げ & 読み終えたら次へ / 間 / 先に進めない / セリフの無いスライドは飛ばす / セリフの無いスライドでは止まる（キーで進む。0.41.0） & メインの声が吹き込み・音声合成のとき & on / 1 秒 / off / off / off \\
+   & 吹き込みのフォルダ / 吹き込みを文字起こしして時刻を合わせる & 吹き込み（VoicedSlide の takes）。空なら <出力先>/takes、whisper.cpp があるとき & (空) / on \\
+   & 音声の言語 / 字幕の言語 / 字幕 & 日本語 / English、なし〜両方、出さない（始めに隠す。\key{S} で出せる）/ キャラクターのセリフ / 台本のセリフ & 日本語 / 日本語 / 出さない \\
+   & 字幕 1 枚の文字数（日本語 / 英語） & 超える文は分けて順に出す（単語の途中では切らない）。0 なら分けない & 40 / 80 \\
+   & 台本の字幕を送る速さ（日本語 / 英語） & 1 秒に読む文字数（分けた字幕を「文字数 ÷ これ」秒ずつ） & 8 / 15 \\
+   & 発表画面の言語 & 案内・キーの一覧・音声合成の表示（音声の言語に合わせる／日本語／English） & 音声の言語 \\
+   & @say の既定の出し方 & 声と吹き出し / 声だけ / 吹き出しだけ & 声と吹き出し \\
+  声 & メインの声のエンジン / 名前 / 外部コマンド / 話速 & メインの声。読み上げと代読（VoicedSlide と同じ）。名前は Windows 標準・WinRT ならこの PC の声から選ぶ（打ち込みも可） & Windows 標準 / Haruka / (空) / 1 \\
+   & サブの声のエンジン / 名前 / 話速 & 空ならメインと同じ。名前はエンジンの声の一覧から選ぶ（pyopenjtalk は mei / m001、Kokoro は声の id。打ち込みも可） & (空) / (空) / 1.1 \\
+   & Open JTalk の声（日本語。メイン） & pyopenjtalk のとき。Mei（女性。同梱）/ M001（男性。入れる）。どちらも CC BY 3.0 & Mei \\
+   & Kokoro の声（英語。メイン） / Kokoro の場所 & エンジンが Kokoro のとき（\ref{sub:english}） & af\_heart / (空) \\
+   & 読み替え辞書 & CSV（from,to）。空なら \code{<PDF 名>_dict.csv}。中身は読み替え辞書のタブで直せる & (空) \\
+  ポインタ & 形 / 色 / 大きさ / [*語] の扱い / OCR & dot ほか、red ほか、px、semi / off & dot / red / 20 / semi / on \\
+  相棒 (chat) & LLM のモデル名 / 聞き取りのモデル / マイク / 口調 & Ollama、whisper.cpp の ggml-*.bin、入力の機器、親しみやすい / 落ち着いた / 元気 & (空) / (空) / 既定 / 親しみやすい \\
+   & 返事を声でも出す / 無音 / 1 回の上限 & 声、話し終えたと見なす無音（秒）、1 回に聞き取る長さ（秒） & on / 0.7 / 12 \\
+   & 文字起こしを残す / 本文をログに & \code{transcript_<日付>.txt}、ログ（既定はどちらも PC の中だけで本文を残さない） & off / off \\
+   & Ollama の URL & localhost だけ & localhost:11434 \\
+  記録と配布 & イベントを記録する & \code{session_*.jsonl} & on \\
+   & 録画の横幅 / 縦幅 / フレームレート / 上限 & \ui{🎬 発表を録画する}（発表窓の大きさ。Windows では表示の拡大率のぶん動画は大きくなる。150\% なら 1920×1080） & 1280 / 720 / 30 / 1800 秒 \\
+   & 録画と一緒に読み上げの HTML も作る & \ui{🎬 発表を録画する} で \code{<題名>.html} も & on \\
+   & 題名（動画・配布物の名前） & ファイル名と題（空なら PDF の名前） & (空) \\
+   & 配布: .aslpres / フォルダ / 1 ファイルの HTML / 声を MP3 に & \ui{📦 配布用に書き出し} で作るもの & on / on / on / on \\
+   & 配布: 1 ファイルの HTML に閲覧用の合言葉を付ける & 書き出すときに合言葉（8 文字以上）を聞いて暗号化（合言葉は保存しない） & off \\
+  背景・前景 & 背景の色 / 画像・動画 & 台本に \code{@bg} が無いスライドの背景 & 黒 / (なし) \\
+   & 敷き方 / ぼかし / 暗くする & いっぱいに・全体が入るように・並べて / px / 0〜1 & いっぱいに / 0 / 0 \\
+   & カメラワーク / 長さ & 動かさない・パン・チルト・ズーム・回る / 秒（\key{G} で止める） & 動かさない / 20 秒 \\
+   & スライドのまわりの余白 & スライドを縮めて背景を見せる（0〜0.3） & 0 \\
+   & 動画の横幅 / 長さの上限 & 書き出すときに WebM に変換 & 1280 px / 30 秒 \\
+  クイズ・分岐 & 答えるまで進めない / 正解するまで進めない / 選択肢の並びを学生ごとに / キャラクターが反応する & 正解するまで: 間違えたら「もう一度」(解説)・先へ飛べない & on / off / off / on \\
+   & 正解・不正解の効果音 & 答えたとき「ピンポーン」/「ブッブー」 & on \\
+   & 答えの説明をパネルにも出す & 吹き出しに加えてパネルにも（オフで吹き出しだけ。0.39.0） & on \\
+   & 代理モードで答えを見せるまで & 問題を出してからの秒数（録画も） & 6 秒 \\
+   & 代理モードでも答えるまで待つ & 答えを自動で見せず、答えるまで止める（録画の間は待たない。0.37.0） & off \\
+   & デモ: 正しい選択肢を自動で選ぶ & 見せるための資料だけ & off \\
+  学習の記録・修了証 & 在籍番号を聞くとき / 在籍番号の形 / 在籍番号を 2 回入れる (確認) & 始め・まとめのとき / 正規表現 / 欄を 2 つ & 始め / (空) / オフ \\
+   & デモ用の在籍番号（自動で入れる） & 見せるための資料だけ & (空) \\
+   & 順に見ないと先へ進めない / 1 枚を見る時間の下限 & 先へ飛べない / 初めて見るスライドの秒数 & on / 0 秒 \\
+   & 修了証の公開鍵 & \code{…\_public.json} & (空) \\
+   & コードに入れる: 科目と資料の印 / 点数 / 日時 / 課題 / 学習の時間 / 見た枚数 / 氏名 & 在籍番号はいつも入る & on / off / on / off / on / on / off \\
+   & 提出先の URL & 学務情報システムの小テストのページ。まとめに\ui{提出先を開く}（\code{@course submit=} が優先） & (空) \\
+   & 修了証の提出の仕方 & コードを小テストに貼る / 控えの PDF をメールに添付（案内とボタンの並びが変わる。0.40.0） & 小テストに貼る \\
+   & 提出先の名前 & まとめの案内に出す提出先（例: Teams の課題の小テスト、講師のアドレス宛てのメール）。空なら「学務情報システムの小テスト」（PDF のときは「講師宛てのメール」） & (空) \\
+  グラフ & グラフの配色 & MSIP（青・橙・緑）/ あざやか / グレー（プラグインの設定。設定タブの最後） & MSIP \\
+\end{longtable}
+
+\section{ファイルの仕様}\label{app:files}
+%=============================================================
+
+\begin{Verbatim}
+<PDF 名>_out/
+  slides/slideNN.png        ... ① 画像化
+  script_filtered.md        ... @ 行を抜いた台本 (slc.readScript に渡す)
+  char_audio/cache/         ... 合成した声 (条件が同じなら使い回し)
+  viewer/                   ... ② 書き出し。発表窓のページと素材 (timeline.json, media/)
+  dist/                     ... 配布用 (.aslpres / _web/ / .html)
+  session_YYYYMMDD-HHMMSS.jsonl ... 発表中のイベント
+\end{Verbatim}
+
+\code{timeline.json} の位置はすべてページに対する比率（0〜1）で、ページ側がスライドの領域（\code{cb}）で画面の画素に直します。キャラクターの \code{character.json} には、層・変種・表情・動作・\code{pointDir}（指さす部品の向き）・\code{ground}（影を落とす地面の高さ。絵の足の下の端。無ければ \code{feet}）・\code{markAnim}（コマ送り）・\code{noMirror}（左に立って反転するときも元の向きで描く層。ミッピーは目と口。0.29.0）・\code{personality} が入ります。\code{.aslpres} は \code{viewer/} の中身を zip にしたものに \code{manifest.json} を足したファイルです。詳しくは \code{MANUAL.md} の「ファイルの仕様」。
+
+%=============================================================
+\section{困ったときは}\label{app:trouble}
+%=============================================================
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}X@{}}
+  \toprule
+  症状 & 見るところ \\
+  \midrule
+  \code{[*語]} が見つからないと出る & スライドに実際にある語か。\code{[*読み|語]} で分ける。設定の OCR を on に \\
+  発表窓にキャラクターが出ない & \ui{② 書き出し} をやり直す。\code{@char} の id が一覧にあるか \\
+  声が出ない & ログに音声合成の有無が出る。Linux / macOS は pyopenjtalk。発表窓は最初のクリックまで音を出さない \\
+  相棒が答えない & \ui{相棒を始める} を押したか。Ollama が動いているか。マイクのときは名前で呼ぶか質問の形に \\
+  書き出し直したのに古い絵のまま & PDF を組版し直したら \ui{② 書き出し} で画像も作り直される。発表窓は閉じて開き直す \\
+  TeX を開けない & LuaLaTeX（TeX Live）と \code{latexmk}。ログに組版のエラーが出る \\
+  発表窓が画面からはみ出す & \ui{発表窓を出すモニタ} を 1 に。\key{F} で全画面をやめる \\
+  配布した HTML でキャラクターが動かない & 古いブラウザ。Chrome / Edge / Firefox / Safari の最近の版で開く \\
+  \bottomrule
+\end{tabularx}
+
+\end{document}

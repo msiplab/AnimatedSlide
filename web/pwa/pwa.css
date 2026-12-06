@@ -1,0 +1,26 @@
+/* AnimatedSlide PWA: .aslpres を開く画面 (発表中は隠れる) */
+#open { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+        background: #0f1a14; color: #eef3f0; font-family: "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Hiragino Sans", sans-serif; }
+#open.hide { display: none; }
+#open .panel { width: min(640px, 92vw); border: 2px dashed #3a6b53; border-radius: 16px; padding: 36px 32px; text-align: center;
+               background: #16261e; transition: border-color .15s, background .15s; }
+#open.over .panel { border-color: #5fd39a; background: #1c3327; }
+#open .logo { height: 72px; margin-bottom: 8px; }
+#open h1 { font-size: 26px; margin: 4px 0 2px; letter-spacing: .02em; }
+#open .sub { color: #a9c2b5; margin: 0 0 22px; font-size: 14px; }
+#open .big { font-size: 18px; margin: 10px 0 18px; }
+#open button { font: inherit; font-size: 15px; padding: 9px 18px; border-radius: 8px; border: 1px solid #3a6b53; background: #228b5a; color: #fff; cursor: pointer; }
+#open button:hover { background: #2aa56b; }
+#open .url { display: flex; gap: 6px; margin-top: 18px; }
+#open .url input { flex: 1; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 8px; border: 1px solid #3a6b53; background: #0f1a14; color: #eef3f0; }
+#open .url button { background: #1f3a2d; }
+#open .st { min-height: 1.4em; margin-top: 14px; color: #ffd27a; font-size: 14px; }
+#open .foot { margin-top: 18px; color: #7f9a8c; font-size: 12px; line-height: 1.6; }
+#open input[type=file] { display: none; }
+
+/* 全画面ボタン (発表中も右上にうっすら出す) */
+#fsBtn { position: fixed; right: 12px; top: 10px; z-index: 60; font-size: 22px; line-height: 1; padding: 6px 10px; border-radius: 8px;
+         border: 1px solid rgba(255,255,255,0.35); background: rgba(0,0,0,0.35); color: #fff; cursor: pointer; opacity: 0.35; transition: opacity .15s; }
+#fsBtn:hover { opacity: 1; }
+:fullscreen #fsBtn { opacity: 0; }
+:fullscreen #fsBtn:hover { opacity: 1; }

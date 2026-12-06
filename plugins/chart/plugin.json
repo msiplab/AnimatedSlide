@@ -1,0 +1,37 @@
+{
+  "id": "chart",
+  "name": "グラフ",
+  "version": "1.0.0",
+  "description": "@chart で CSV や MATLAB の関数のデータを SVG のグラフにし、系列や点を段階で順に出す (asl.chartSpec)",
+  "directives": [
+    "chart"
+  ],
+  "layer": "foreground",
+  "order": 50,
+  "matlab": "aslChartPlugin",
+  "page": {
+    "js": [
+      "page.js"
+    ],
+    "css": []
+  },
+  "settings": [
+    {
+      "name": "chartPalette",
+      "label": "グラフの配色",
+      "kind": "dropdown2",
+      "items": [
+        "MSIP (青・橙・緑)",
+        "あざやか",
+        "グレー"
+      ],
+      "values": [
+        "asl",
+        "vivid",
+        "gray"
+      ],
+      "default": "asl",
+      "tip": ""
+    }
+  ]
+}

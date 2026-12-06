@@ -1,0 +1,156 @@
+%%
+%% animatedslidetutorial.sty --- AnimatedSlide 入門 (beamer) 用のスタイル
+%%
+%% VoicedSlide の voicedslidetutorial.sty (同じ作者) と同じ流儀。組版は LuaLaTeX (luatexja)。
+%% 1 frame = 1 ページ。overlay (\pause) は使わない (1 枚 = 1 スライドにするため。段階は [*語] と @cue で作る)。
+%%
+%% 和文の書体は BIZ UDGothic があればそれ、なければ Noto Sans CJK JP (環境によって切り替える)。
+%%
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{animatedslidetutorial}[2026/10/16 AnimatedSlide tutorial style]
+
+%=============================================================
+% フォント
+%=============================================================
+\RequirePackage{luatexja}
+\RequirePackage{luatexja-fontspec}
+\IfFontExistsTF{BIZ UDGothic}{%
+  \setmainjfont{BIZ UDGothic}[BoldFont = BIZ UDGothic Bold]%
+  \setsansjfont{BIZ UDGothic}[BoldFont = BIZ UDGothic Bold]%
+}{%
+  \setmainjfont{Noto Sans CJK JP}[BoldFont = Noto Sans CJK JP Bold]%
+  \setsansjfont{Noto Sans CJK JP}[BoldFont = Noto Sans CJK JP Bold]%
+}
+\IfFontExistsTF{texgyreheros-regular.otf}{%
+  \setmainfont{texgyreheros}[Extension = .otf, UprightFont = *-regular, BoldFont = *-bold,
+    ItalicFont = *-italic, BoldItalicFont = *-bolditalic]%
+  \setsansfont{texgyreheros}[Extension = .otf, UprightFont = *-regular, BoldFont = *-bold,
+    ItalicFont = *-italic, BoldItalicFont = *-bolditalic]%
+}{}
+\IfFontExistsTF{texgyrecursor-regular.otf}{%
+  \setmonofont{texgyrecursor}[Extension = .otf, UprightFont = *-regular, BoldFont = *-bold]%
+}{}
+\RequirePackage{amsmath}
+\usefonttheme{professionalfonts}
+\RequirePackage{unicode-math}
+\IfFontExistsTF{NewCMMath-Regular.otf}{\setmathfont{NewCMMath-Regular.otf}}{}
+
+%=============================================================
+% パッケージ
+%=============================================================
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,shapes.geometric}
+\RequirePackage{xcolor}
+\graphicspath{{figures/}{../../resources/}{../../characters/msip/parts/}}
+
+\uselanguage{japanese}
+\languagepath{japanese}
+
+%=============================================================
+% 配色 (MSIP Lab のロゴの 3 色。緑がメイン)
+%=============================================================
+\definecolor{msiplabblue}{RGB}{32,112,176}
+\definecolor{msiplabgreen}{RGB}{0,136,85}
+\definecolor{msiplaborange}{RGB}{192,80,16}
+\colorlet{msipmain}{msiplabgreen}
+\colorlet{msipmainlight}{msiplabgreen!15}
+\colorlet{msipmaindark}{msiplabgreen!60!black}
+\colorlet{msipcool}{msiplabblue}
+\colorlet{msipcoollight}{msiplabblue!15}
+\colorlet{msipwarm}{msiplaborange}
+\colorlet{msipwarmlight}{msiplaborange!15}
+\colorlet{msipwarmdark}{msiplaborange!60!black}
+
+%=============================================================
+% デザイン
+%=============================================================
+\mode<presentation>
+{
+  \usetheme{Warsaw}
+  \usecolortheme[named=msiplabgreen]{structure}
+  \usefonttheme{default}
+  \useoutertheme{infolines}
+  \setbeamertemplate{items}[ball]
+  \setbeamertemplate{blocks}[rounded][shadow=true]
+  \setbeamertemplate{navigation symbols}{}
+}
+\setbeamertemplate{title page}[default][colsep=-4bp,rounded=true,shadow=true,sep=5pt]
+\setbeamertemplate{section in toc shaded}[default][35]
+
+% 右下はキャラクターの居場所なので、本文の右に余白をとる (AnimatedSlide で上演するため)
+\setbeamersize{text margin right=14mm}
+
+% 右下に MSIP Lab のロゴ (本文の外、footline の上)
+\logo{}
+\setbeamertemplate{sidebar right}{}
+\addtobeamertemplate{footline}{%
+  \hbox to\paperwidth{\hfill\includegraphics[width=10mm]{logomsiplab.png}\hspace*{2mm}}%
+  \vskip 2pt%
+}{}
+
+%=============================================================
+% 強調・ブロック・部品
+%=============================================================
+\newcommand{\positive}[1]{%
+  \relax\ifmmode{\color{msipcool}#1}\else{\color{msipcool}\bfseries #1}\fi}
+\setbeamercolor{alerted text}{fg=msipwarm}
+\setbeamercolor{block title alerted}{fg=white,bg=msipwarm}
+\setbeamercolor{block body alerted}{bg=msipwarmlight}
+\setbeamercolor{block title example}{fg=white,bg=msipcool}
+\setbeamercolor{block body example}{bg=msipcoollight}
+
+\newcommand{\refline}[1]{\vfill{\tiny\itshape\color{msipwarmdark}#1}}
+% 画面のボタン名・キー
+\newcommand{\btn}[1]{\fcolorbox{gray!60}{gray!10}{\footnotesize\color{black}\strut #1}}
+% コマンド・ファイル名・台本の記法
+\newcommand{\cmd}[1]{{\ttfamily\color{msipmaindark}#1}}
+% 台本の例 (等幅・枠つき)
+\newenvironment{scriptbox}[1][台本の例]{%
+  \begin{exampleblock}{#1}\ttfamily\footnotesize}{\end{exampleblock}}
+% アプリの画面の写真 (無ければ枠だけ出す。写真を撮る前の組版用)
+\newcommand{\appshot}[2][\linewidth]{%
+  \IfFileExists{figures/#2}{{\setlength{\fboxsep}{0pt}\fcolorbox{gray!50}{white}{\includegraphics[width=\dimexpr#1-2\fboxrule\relax]{#2}}}}{%
+    \fbox{\parbox[c][.5\linewidth][c]{\dimexpr#1-2\fboxsep-2\fboxrule\relax}{\centering\scriptsize (画面: #2)}}}}
+% キャラクター「エムシップ」の立ち絵 (部品を重ねて置く)
+\newcommand{\msip}[1][24mm]{%
+  \begin{tikzpicture}
+    \node[inner sep=0pt] {\includegraphics[height=#1]{body.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{mark_f00.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{armL_down.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{head.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{brows_up.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{eyes_happy.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{nose.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{mouth_smile.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{armR_down.png}};
+  \end{tikzpicture}}
+% 表情を指定した立ち絵: \msipx[高さ]{まゆ}{目}{口}{おまけ (無ければ空)}{マークのコマ}  例 \msipx{brows_sly}{eyes_open}{mouth_grin}{}{f05}
+\newcommand{\msipx}[6][24mm]{%
+  \begin{tikzpicture}
+    \node[inner sep=0pt] {\includegraphics[height=#1]{body.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{mark_#6.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{armL_down.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{head.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{#2.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{#3.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{nose.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{#4.png}};
+    \node[inner sep=0pt] {\includegraphics[height=#1]{armR_down.png}};
+    \ifx\relax#5\relax\else\node[inner sep=0pt] {\includegraphics[height=#1]{#5.png}};\fi
+  \end{tikzpicture}}
+% リンクの QR コード
+\RequirePackage{qrcode}
+\newcommand{\linkqr}[2][17mm]{{\color{msiplabgreen}\qrcode[height=#1]{#2}}}
+
+\newenvironment{vex}[1]{\begin{exampleblock}{#1}}{\end{exampleblock}}
+\newenvironment{vnote}[1]{\begin{alertblock}{#1}}{\end{alertblock}}
+
+% セクションの扉。セリフはフレームの中に置く (\contentsframe[{\narration{…}}])
+\newcommand{\contentsframe}[1][]{%
+  \begin{frame}{内容}
+    #1%
+    \tableofcontents[currentsection]
+  \end{frame}}
+
+\endinput

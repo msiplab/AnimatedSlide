@@ -1,0 +1,82 @@
+%%
+%% AnimatedSlide のひな形 (beamer + セリフとキャラクターの指示)
+%%
+%% 使いかた
+%%   1. このファイルを自分のフォルダに写し、名前を変える (例: lecture.tex)
+%%   2. AnimatedSlide のアプリで［選ぶ…］からこの tex を開くと、組版して読み込みます
+%%      (aslnarration.sty・s2vnarration.sty の場所はアプリが教えるので、写した先でもそのまま組版できます)
+%%      このフォルダのままなら  latexmk animatedslide-template.tex  でも組版できます (latexmkrc が場所を教える)
+%%   3. ① 画像化 → ② 書き出し → ▶ プレゼンを始める
+%%
+%% 書きかた
+%%   \narration{セリフ}            … このフレームのセリフ (日本語)。[*語] はスライド上のその語を指す「段階」
+%%   \narration[en]{English}       … 英語のセリフ (字幕・英語の声)
+%%   \pointhere{名前}              … その位置を記録し、セリフの [*@名前] で指す
+%%   \aslchar{msip right}          … キャラクターと位置 (right / left / center / outright / x,y)、scale=0.4 で大きさ
+%%   \aslexpr{happy}               … スライドに入ったときの表情
+%%   \aslsay[bubble]{こんにちは}    … スライドに入ったときのセリフ (tts = 声 / bubble = 吹き出し / both)
+%%   \aslcue{mark:1 expr=thinking act=point}  … 段階ごとの表情・しぐさ (point は指している語を杖で指す)
+%%   \aslchart{id=… kind=line data=…csv x=… y=…}  … グラフ (CSV か MATLAB の関数。マニュアルの「グラフ」)
+%%
+%% TeX は任意です。PDF (PowerPoint などで作ったもの) と台本のテキスト (template_script.md) でも同じことができます。
+%%
+\documentclass[11pt]{beamer}          % 16:9 にするなら [11pt,aspectratio=169] (キャラクターが重なるので右側を空ける)
+\usepackage{luatexja}                 % 日本語 (LuaLaTeX)
+\usepackage{aslnarration}             % セリフ (\narration) とキャラクターの指示 (\aslchar など)
+\setbeamertemplate{navigation symbols}{}
+
+\title{発表の題}
+\subtitle{副題}
+\author{名前}
+\institute{所属}
+\date{\today}
+
+\begin{document}
+
+%-------------------------------------------------------------
+\begin{frame}
+  \narration{[*発表の題]について発表します。よろしくお願いします。}
+  \aslchar{msip}                      % キャラクター (既成のミッピー。自分で描いたものは id で)
+  \aslexpr{happy}
+  \aslsay[bubble]{よろしくね！}
+  \titlepage
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{今日の内容}
+  \narration{今日は、まず[*背景]を説明し、つぎに[*方法]、最後に[*結果]を紹介します。}
+  \aslcue{mark:1 expr=thinking act=point}
+  \aslcue{mark:3 expr=happy act=nod}
+  \begin{enumerate}
+    \item 背景
+    \item 方法
+    \item 結果
+  \end{enumerate}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{方法}
+  \narration{観測は[*@model]この式で表します。[*雑音]を含むので、[*正則化]で解を安定にします。}
+  \aslcue{mark:1 act=point}
+  \aslcue{mark:3 expr=surprised say="ここが大事！"}
+  \[ \mathbf{y} = \mathbf{H}\pointhere{model}\mathbf{x} + \mathbf{n} \]
+  \begin{itemize}
+    \item 雑音を含む観測
+    \item 正則化で安定に
+  \end{itemize}
+  % グラフを段階的に出すとき (CSV は tex と同じフォルダに):
+  % \aslchart{id=psnr kind=line data=sweep.csv x=sigma y=提案法,従来法 build=series from=1 at=0.52,0.30,0.44,0.55}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{まとめ}
+  \narration{[*まとめ]です。ご清聴ありがとうございました。}
+  \aslexpr{proud}
+  \aslcue{mark:1 act=wave}
+  \begin{itemize}
+    \item まとめ 1
+    \item まとめ 2
+  \end{itemize}
+\end{frame}
+
+\end{document}

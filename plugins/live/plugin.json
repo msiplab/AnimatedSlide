@@ -1,0 +1,11 @@
+{
+  "id": "live",
+  "name": "MATLAB の描画",
+  "version": "1.0.0",
+  "description": "MATLAB のコードのプラグイン (利用者のもの、asl.LivePlugin) が描いた絵を、スライドの上に出す。書き出したときの絵を出し、MATLAB で動かしているときは発表中に送られてくる絵に差し替える",
+  "directives": [],
+  "layer": "foreground",
+  "order": 55,
+  "matlab": "",
+  "page": { "js": ["page.js"], "css": ["page.css"] }
+}

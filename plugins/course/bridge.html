@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head><meta charset="utf-8"><title>asl cert bridge</title></head>
+<body>
+<!-- MATLAB (asl.certRun) が見えない uihtml で開き、鍵を作る・コードを開く (cert.js / tool.js)。結果は JSON の文字列で返す -->
+<script src="cert.js"></script>
+<script src="tool.js"></script>
+<script>
+  window.setup = function (html) {
+    const reply = (id, value, error) => html.sendEventToMATLAB("result", { id: id, json: JSON.stringify(value == null ? null : value), error: error || "" });
+    html.addEventListener("run", async (e) => {
+      const d = e.Data || {}, id = String(d.id);
+      try {
+        const x = JSON.parse(String(d.json));
+        if (String(d.op) === "makeKeys") reply(id, await ASLCert.makeKeys(x.pass || undefined));
+        else if (String(d.op) === "seal") reply(id, await ASLCert.seal(x.fields, x.pub));        // テスト用 (学生の側と同じ)
+        else if (String(d.op) === "open") {
+          const rows = x.text != null ? ASLCertTool.parseText(String(x.text)) : (x.rowsJson ? JSON.parse(x.rowsJson) : x.rows);
+          const subs = ASLCertTool.submissions(rows);
+          const r = await ASLCertTool.openAll(subs, x.priv, x.pass || undefined);
+          reply(id, r.error ? { error: r.error } : { rows: r.rows.map(ASLCertTool.flat) });
+        } else reply(id, null, "unknown op");
+      } catch (err) { reply(id, null, String(err && err.message || err)); }
+    });
+    html.sendEventToMATLAB("ready", {});
+  };
+</script>
+</body>
+</html>

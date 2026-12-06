@@ -1,0 +1,23 @@
+{
+  "id": "scene",
+  "name": "背景・前景",
+  "version": "1.0.0",
+  "description": "@bg でスライドの外側 (黒帯・余白) に色・画像・動画を敷き、カメラワーク (パン・チルト・ロール・ズーム) を付ける。@fg でスライドの上 (キャラクターの下) に画像や文字を重ねる",
+  "directives": ["bg", "fg"],
+  "layer": "background",
+  "order": 5,
+  "matlab": "aslScenePlugin",
+  "page": { "js": ["page.js"], "css": ["page.css"] },
+  "settings": [
+    { "name": "sceneBgColor", "label": "背景の色", "kind": "text", "default": "", "tip": "例 #102030。空なら黒。台本の @bg color= で枚ごとに変えられます" },
+    { "name": "sceneBgFile", "label": "背景の画像・動画", "kind": "file", "filter": "*.png;*.jpg;*.jpeg;*.webp;*.gif;*.webm;*.mp4;*.mov", "default": "", "tip": "スライドの外側に敷きます (動画は音を消して繰り返し)。台本の @bg image= / video= で枚ごとに変えられます" },
+    { "name": "sceneBgFit", "label": "背景の敷き方", "kind": "dropdown2", "items": ["いっぱいに (はみ出しは切る)", "全体が入るように", "並べて敷く"], "values": ["cover", "contain", "tile"], "default": "cover", "tip": "" },
+    { "name": "sceneBgBlur", "label": "背景のぼかし (px)", "kind": "number", "limits": [0, 40], "default": 0, "tip": "スライドやキャラクターが背景に埋もれないように" },
+    { "name": "sceneBgDim", "label": "背景を暗くする (0〜1)", "kind": "number", "limits": [0, 1], "default": 0, "tip": "" },
+    { "name": "sceneMotion", "label": "背景のカメラワーク", "kind": "dropdown2", "items": ["動かさない", "パン (左へ)", "パン (右へ)", "チルト (上へ)", "チルト (下へ)", "ズーム (寄る)", "ズーム (引く)", "ゆっくり寄りながら回る"], "values": ["none", "pan-left", "pan-right", "tilt-up", "tilt-down", "zoom-in", "zoom-out", "drift"], "default": "none", "tip": "台本の @bg from= to= で細かく指定できます。発表中は G キーで止める・動かす" },
+    { "name": "sceneMotionSec", "label": "カメラワークの長さ (秒)", "kind": "number", "limits": [2, 600], "default": 20, "tip": "行って戻るまでの片道" },
+    { "name": "sceneMargin", "label": "スライドのまわりの余白 (0〜0.3)", "kind": "number", "limits": [0, 0.3], "default": 0, "tip": "スライドを縮めて背景を見せます (16:9 のスライドでも)。0 なら縮めない" },
+    { "name": "sceneVideoWidth", "label": "背景の動画の横幅の上限 (px)", "kind": "number", "limits": [320, 3840], "default": 1280, "tip": "書き出すときに WebM (VP9) に変換して縮めます (MP4 は発表窓で再生できないため)" },
+    { "name": "sceneVideoMaxSec", "label": "背景の動画の長さの上限 (秒)", "kind": "number", "limits": [1, 600], "default": 30, "tip": "長い動画はここで切ります (配る資料を軽くする)" }
+  ]
+}
