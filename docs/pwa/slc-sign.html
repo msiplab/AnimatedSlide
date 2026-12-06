@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>署名を確かめる / Verify a signature</title>
+<style>
+  :root { --bg: #f6f8f7; --card: #ffffff; --fg: #1a1a1a; --muted: #5a6670; --line: #c9d3dc; --pri: #008855; --ok: #0a7a50; --warn: #9a6200; --ng: #b8342a; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1d2326; --card: #252d31; --fg: #e8ecee; --muted: #9aa7ae; --line: #33403f; --pri: #2fae7c; --ok: #4fd09a; --warn: #f0b860; --ng: #ff8a80; } }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.7 "BIZ UDPGothic", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 18px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: var(--pri); }
+  p { margin: 6px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 14px; }
+  #drop { border: 2px dashed var(--line); border-radius: 10px; padding: 22px 16px; text-align: center; cursor: pointer; }
+  #drop.over { border-color: var(--pri); }
+  label { display: block; font-weight: 700; margin-top: 4px; }
+  input[type=text] { width: 100%; box-sizing: border-box; font: 14px/1.4 ui-monospace, Consolas, monospace; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+  ul.files { list-style: none; padding: 0; margin: 8px 0 0; font-size: 13px; text-align: left; }
+  #result { display: none; }
+  #result.on { display: block; }
+  #verdict { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
+  .ok #verdict { color: var(--ok); } .warn #verdict { color: var(--warn); } .ng #verdict { color: var(--ng); }
+  .ok { border-color: var(--ok); } .warn { border-color: var(--warn); } .ng { border-color: var(--ng); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 8px 0 0; font-size: 14px; }
+  dt { color: var(--muted); } dd { margin: 0; word-break: break-all; }
+  .fp { font: 14px/1.4 ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<!-- SlideCore の署名の部品 (slc.signKeys / slc.signFile / slc.verifyFile) と、受け取った人が署名を確かめるページ。
+     この 1 枚で動く。ブラウザで開けば確かめる画面、MATLAB からは見えない uihtml (window.setup) で同じ関数を呼ぶ。
+     ネットワークには何も送らない (ファイルはこの PC の中で読むだけ)。
+     署名: ECDSA P-256 / SHA-256 (WebCrypto)。署名するのは次の文字列 (UTF-8):
+       "slc-signature-1\n" + sha256 (16 進) + "\n" + 大きさ (バイト) + "\n" + signedAt + "\n" + app + "\n" + author
+     ファイルの名前は署名に入れない (名前を変えても確かめられる)。
+     鍵の指紋 = 公開鍵 (SPKI) の SHA-256 の先頭 16 バイト。4 桁ごとに "-" で区切った 16 進 (大文字)。
+     ファイルの SHA-256 は、区切って読めるように JavaScript で計算する (WebCrypto の digest は一度に全部を渡す形しか無い)。 -->
+<main id="page">
+  <h1 id="t-title"></h1>
+  <p id="t-lead"></p>
+  <div class="card">
+    <div id="drop" tabindex="0">
+      <div id="t-drop"></div>
+      <input id="pick" type="file" multiple hidden>
+      <ul class="files" id="files"></ul>
+    </div>
+  </div>
+  <div class="card">
+    <label for="expect" id="t-expect"></label>
+    <input id="expect" type="text" spellcheck="false" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+    <p class="muted" id="t-expect-note"></p>
+  </div>
+  <div class="card" id="result">
+    <p id="verdict"></p>
+    <p id="detail"></p>
+    <dl id="facts"></dl>
+  </div>
+  <p class="muted" id="t-foot"></p>
+</main>
+<script>
+(function () {
+  "use strict";
+  const subtle = (globalThis.crypto || {}).subtle, enc = new TextEncoder();
+  const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = (s) => Uint8Array.from(atob(String(s).replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const hex = (u) => Array.from(u, (x) => x.toString(16).padStart(2, "0")).join("");
+  const ALG = "ECDSA-P256-SHA256", EC = { name: "ECDSA", namedCurve: "P-256" }, SIGN = { name: "ECDSA", hash: "SHA-256" };
+
+  // ---- SHA-256 (区切って足せる) ----
+  const K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+  function Sha256() {
+    this.h = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+    this.buf = new Uint8Array(64); this.n = 0; this.len = 0; this.w = new Uint32Array(64);
+  }
+  Sha256.prototype.block = function (p, o) {
+    const w = this.w, h = this.h;
+    for (let i = 0; i < 16; i++) w[i] = (p[o + 4 * i] << 24 | p[o + 4 * i + 1] << 16 | p[o + 4 * i + 2] << 8 | p[o + 4 * i + 3]) >>> 0;
+    for (let i = 16; i < 64; i++) {
+      const a = w[i - 15], b = w[i - 2];
+      const s0 = (a >>> 7 | a << 25) ^ (a >>> 18 | a << 14) ^ (a >>> 3);
+      const s1 = (b >>> 17 | b << 15) ^ (b >>> 19 | b << 13) ^ (b >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = (e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7);
+      const t1 = (hh + S1 + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0;
+      const S0 = (a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10);
+      const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
+  };
+  Sha256.prototype.update = function (u) {
+    let o = 0; const n = u.length; this.len += n;
+    if (this.n > 0) {
+      const take = Math.min(64 - this.n, n);
+      this.buf.set(u.subarray(0, take), this.n); this.n += take; o = take;
+      if (this.n < 64) return this;
+      this.block(this.buf, 0); this.n = 0;
+    }
+    for (; o + 64 <= n; o += 64) this.block(u, o);
+    if (o < n) { this.buf.set(u.subarray(o), 0); this.n = n - o; }
+    return this;
+  };
+  Sha256.prototype.digest = function () {
+    const len = this.len, pad = new Uint8Array((this.n < 56 ? 56 : 120) - this.n + 8);
+    pad[0] = 0x80;
+    const dv = new DataView(pad.buffer);
+    dv.setUint32(pad.length - 8, Math.floor(len / 0x20000000));   // ビット数の上位 (len * 8 / 2^32)
+    dv.setUint32(pad.length - 4, (len << 3) >>> 0);
+    this.update(pad);
+    const out = new Uint8Array(32), o = new DataView(out.buffer);
+    for (let i = 0; i < 8; i++) o.setUint32(4 * i, this.h[i]);
+    return out;
+  };
+
+  // ---- 鍵と署名 ----
+  async function fingerprintOf(spki) {
+    const d = new Uint8Array(await subtle.digest("SHA-256", spki)).subarray(0, 16);
+    return hex(d).toUpperCase().match(/.{4}/g).join("-");
+  }
+  const normFp = (s) => String(s || "").toUpperCase().replace(/[^0-9A-F]/g, "");
+  const oneLine = (s) => String(s == null ? "" : s).replace(/[\r\n]+/g, " ").trim();
+  async function passKey(pass, salt, iter) {
+    const base = await subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]);
+    return subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  // 鍵の組。pass があれば秘密鍵を PBKDF2 (20 万回) + AES-256-GCM で包む
+  async function makeKeys(author, pass, iter) {
+    const kp = await subtle.generateKey(EC, true, ["sign", "verify"]);
+    const spki = new Uint8Array(await subtle.exportKey("spki", kp.publicKey));
+    const pkcs8 = new Uint8Array(await subtle.exportKey("pkcs8", kp.privateKey));
+    const fingerprint = await fingerprintOf(spki), name = oneLine(author);
+    const pub = { type: "slc-sign-public-key", version: 1, alg: ALG, author: name, fingerprint, publicKey: b64(spki) };
+    const priv = { type: "slc-sign-private-key", version: 1, alg: ALG, author: name, fingerprint, publicKey: b64(spki) };
+    if (pass) {
+      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), n = iter || 200000;
+      const k = await passKey(pass, salt, n);
+      priv.enc = { kdf: "PBKDF2-SHA256", iter: n, salt: b64(salt), iv: b64(iv),
+                   data: b64(new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv }, k, pkcs8))) };
+    } else priv.pkcs8 = b64(pkcs8);
+    return { pub, priv };
+  }
+  async function privateKey(priv, pass) {
+    if (!priv || priv.type !== "slc-sign-private-key") throw new Error("key");
+    let pkcs8;
+    if (priv.enc) {
+      if (!pass) throw new Error("passphrase");
+      const k = await passKey(pass, unb64(priv.enc.salt), Number(priv.enc.iter) || 200000);
+      try { pkcs8 = new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: unb64(priv.enc.iv) }, k, unb64(priv.enc.data))); }
+      catch (e) { throw new Error("passphrase"); }
+    } else pkcs8 = unb64(priv.pkcs8);
+    try { return await subtle.importKey("pkcs8", pkcs8, EC, false, ["sign"]); } catch (e) { throw new Error("key"); }
+  }
+  const payload = (s) => enc.encode(["slc-signature-1", String(s.sha256).toLowerCase(), String(Number(s.size)), oneLine(s.signedAt), oneLine(s.app), oneLine(s.author)].join("\n"));
+  // 署名のファイルの中身を作る。meta = {file, size, sha256, author, app, signedAt}
+  async function sign(meta, priv, pass) {
+    const key = await privateKey(priv, pass);
+    const spki = unb64(priv.publicKey);
+    const s = { type: "slc-signature", version: 1, alg: ALG, file: oneLine(meta.file), size: Number(meta.size), sha256: String(meta.sha256).toLowerCase(),
+                author: oneLine(meta.author || priv.author), app: oneLine(meta.app), signedAt: oneLine(meta.signedAt),
+                fingerprint: await fingerprintOf(spki), publicKey: b64(spki) };
+    s.signature = b64(new Uint8Array(await subtle.sign(SIGN, key, payload(s))));
+    const pubKey = await subtle.importKey("spki", spki, EC, false, ["verify"]);       // 秘密鍵と公開鍵が組になっているか
+    if (!await subtle.verify(SIGN, pubKey, unb64(s.signature), payload(s))) throw new Error("key");
+    return s;
+  }
+  // 確かめる。file = {size, sha256}。expect = 期待する指紋 ("" なら比べない)
+  // 返すもの: {ok, reason ("" | "format" | "size" | "hash" | "signature" | "key"), keyMatch (true | false | null), fingerprint, author, app, signedAt, file}
+  async function verify(sig, file, expect) {
+    const r = { ok: false, reason: "", keyMatch: null, fingerprint: "", author: "", app: "", signedAt: "", file: "" };
+    try {
+      if (typeof sig === "string") sig = JSON.parse(sig);
+      if (!sig || sig.type !== "slc-signature" || Number(sig.version) !== 1 || sig.alg !== ALG) throw 0;
+      const spki = unb64(sig.publicKey), pubKey = await subtle.importKey("spki", spki, EC, false, ["verify"]);
+      r.fingerprint = await fingerprintOf(spki);
+      r.author = oneLine(sig.author); r.app = oneLine(sig.app); r.signedAt = oneLine(sig.signedAt); r.file = oneLine(sig.file);
+      if (!await subtle.verify(SIGN, pubKey, unb64(sig.signature), payload(sig))) { r.reason = "signature"; return r; }
+    } catch (e) { r.reason = "format"; return r; }
+    if (Number(sig.size) !== Number(file.size)) { r.reason = "size"; return r; }
+    if (String(sig.sha256).toLowerCase() !== String(file.sha256).toLowerCase()) { r.reason = "hash"; return r; }
+    if (normFp(expect)) {
+      r.keyMatch = normFp(expect) === normFp(r.fingerprint);
+      if (!r.keyMatch) { r.reason = "key"; return r; }
+    }
+    r.ok = true;
+    return r;
+  }
+  window.SLCSign = { Sha256, makeKeys, sign, verify, fingerprintOf, hex, b64, unb64 };
+
+  // ---- MATLAB から (見えない uihtml。slc.signFile など) ----
+  window.setup = function (html) {
+    document.getElementById("page").style.display = "none";
+    let sha = null;
+    const reply = (id, value, error) => html.sendEventToMATLAB("result", { id: String(id), json: JSON.stringify(value == null ? null : value), error: error || "" });
+    html.addEventListener("run", async (e) => {
+      const d = e.Data || {}, id = d.id;
+      try {
+        const op = String(d.op), j = String(d.json == null ? "" : d.json).trim(), x = j ? JSON.parse(j) : {};   // 空の文字は MATLAB から空の配列で届く
+        if (op === "hashStart") { sha = new Sha256(); reply(id, {}); }
+        else if (op === "hashUpdate") { sha.update(unb64(String(d.data == null ? "" : d.data))); reply(id, {}); }
+        else if (op === "hashEnd") { const size = sha.len, h = { sha256: hex(sha.digest()), size }; sha = null; reply(id, h); }   // 大きさは詰め物を足す前に
+        else if (op === "makeKeys") reply(id, await makeKeys(x.author, x.pass || "", x.iter));
+        else if (op === "sign") reply(id, await sign(x.meta, x.priv, x.pass || ""));
+        else if (op === "verify") reply(id, await verify(x.sig, x.file, x.expect || ""));
+        else reply(id, null, "unknown op");
+      } catch (err) { reply(id, null, String(err && err.message || err)); }
+    });
+    html.sendEventToMATLAB("ready", {});
+  };
+
+  // ---- ブラウザで開いたときの画面 ----
+  if (typeof document === "undefined" || !document.getElementById("drop")) return;
+  const ja = /^ja\b/i.test(new URLSearchParams(location.search).get("lang") || navigator.language || "ja");   // ?lang=en で英語
+  const T = (j, e) => ja ? j : e;
+  const $ = (id) => document.getElementById(id);
+  document.documentElement.lang = ja ? "ja" : "en";
+  document.title = T("署名を確かめる", "Verify a signature");
+  $("t-title").textContent = document.title;
+  $("t-lead").textContent = T("受け取ったファイルと、いっしょに配られた署名のファイル (.slcsig) を下に入れると、書き換えられていないかと、どの鍵で署名されたかを確かめます。ファイルはこの PC の中で読むだけで、どこにも送りません。",
+    "Drop the file you received and the signature file (.slcsig) distributed with it. This page checks that the file has not been altered and shows which key signed it. The files are only read on this computer; nothing is sent anywhere.");
+  $("t-drop").textContent = T("ここにファイルと .slcsig を落とす (または押して選ぶ)", "Drop the file and its .slcsig here (or click to choose)");
+  $("t-expect").textContent = T("作者の鍵の指紋 (公式の場所に載っているもの)", "Fingerprint of the author's key (as published at the official place)");
+  $("t-expect-note").textContent = T("入れると、署名の鍵がこの指紋と同じかを比べます。指紋は、作者が公式の場所 (本人のサイトなど) に載せているものを使ってください。ファイルといっしょに届いた指紋は当てにできません。",
+    "If given, the signing key is compared with this fingerprint. Use the fingerprint the author publishes at an official place (such as the author's own site), not one that arrived together with the file.");
+  $("t-foot").textContent = T("署名が正しいことは「この鍵の持ち主が、このファイルを書き出した」ことを示します。名前の欄は署名した人が書いたもので、本人である証明にはなりません。本人かどうかは、鍵の指紋で確かめます。",
+    "A valid signature shows that the holder of this key produced this file. The name is whatever the signer wrote and does not prove identity; identity is checked with the key fingerprint.");
+  const q = new URLSearchParams(location.search).get("key");
+  if (q) $("expect").value = q;
+
+  const picked = { file: null, sig: null };
+  let hashed = null, busy = false;
+  function listFiles() {
+    const ul = $("files"); ul.textContent = "";
+    for (const [k, label] of [["file", T("ファイル", "File")], ["sig", T("署名", "Signature")]]) {
+      const li = document.createElement("li");
+      li.textContent = label + ": " + (picked[k] ? picked[k].name : T("(まだ)", "(not yet)"));
+      ul.appendChild(li);
+    }
+  }
+  function take(files) {
+    for (const f of files) {
+      if (/\.slcsig$/i.test(f.name)) picked.sig = f; else { picked.file = f; hashed = null; }
+    }
+    listFiles(); run();
+  }
+  async function hashFile(f) {
+    const sha = new Sha256(), rd = f.stream().getReader();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; sha.update(value); }
+    return { sha256: hex(sha.digest()), size: f.size };
+  }
+  function show(cls, verdict, detail, r) {
+    const box = $("result"); box.className = "card on " + cls;
+    $("verdict").textContent = verdict; $("detail").textContent = detail;
+    const dl = $("facts"); dl.textContent = "";
+    const add = (k, v, c) => { if (!v) return; const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; if (c) dd.className = c; dl.appendChild(dt); dl.appendChild(dd); };
+    if (!r) return;
+    add(T("鍵の指紋", "Key fingerprint"), r.fingerprint, "fp");
+    add(T("名前 (署名した人が書いたもの)", "Name (as written by the signer)"), r.author);
+    add(T("署名した日時", "Signed at"), r.signedAt);
+    add(T("書き出したアプリ", "Produced with"), r.app);
+    add(T("署名したときのファイル名", "File name when signed"), r.file);
+  }
+  async function run() {
+    if (busy || !picked.file || !picked.sig) return;
+    busy = true;
+    try {
+      show("warn", T("確かめています…", "Checking…"), "", null);
+      if (!hashed) hashed = await hashFile(picked.file);
+      const r = await verify(await picked.sig.text(), hashed, $("expect").value);
+      if (r.ok && r.keyMatch) show("ok", T("署名は正しく、鍵は指定の指紋と同じです", "The signature is valid and the key matches the given fingerprint"),
+        T("このファイルは、その鍵の持ち主が書き出したもので、書き換えられていません。", "This file was produced by the holder of that key and has not been altered."), r);
+      else if (r.ok) show("warn", T("署名は正しいです (鍵が本人のものかは、まだ確かめていません)", "The signature is valid (the key's owner has not been checked yet)"),
+        T("ファイルは署名のときから書き換えられていません。ただし、だれでも鍵を作って署名できます。下の指紋が、作者が公式の場所に載せている指紋と同じかを見比べてください (上の欄に入れると比べます)。",
+          "The file has not been altered since it was signed. Anyone can create a key and sign, however: compare the fingerprint below with the one the author publishes at an official place (enter it above to compare)."), r);
+      else {
+        const why = { format: T("署名のファイルを読めません (壊れているか、別の形式です)。", "The signature file cannot be read (damaged or a different format)."),
+          signature: T("署名のファイルの中身が書き換えられています。", "The signature file itself has been altered."),
+          size: T("ファイルが、署名されたものと違います (大きさが違います)。", "The file differs from the signed one (different size)."),
+          hash: T("ファイルが、署名されたものと違います (中身が書き換えられています)。", "The file differs from the signed one (its content has been altered)."),
+          key: T("署名は別の鍵のものです。指定した指紋の持ち主が書き出したものではありません。", "The signature was made with a different key, not by the holder of the given fingerprint.") }[r.reason] || "";
+        show("ng", T("確かめられませんでした", "Verification failed"), why, r.reason === "format" ? null : r);
+      }
+    } catch (err) { show("ng", T("確かめられませんでした", "Verification failed"), String(err && err.message || err), null); }
+    busy = false;
+  }
+  const drop = $("drop"), pick = $("pick");
+  drop.addEventListener("click", () => pick.click());
+  drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick.click(); } });
+  pick.addEventListener("change", () => { take(pick.files); pick.value = ""; });
+  for (const ev of ["dragenter", "dragover"]) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); });
+  for (const ev of ["dragleave", "drop"]) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); });
+  drop.addEventListener("drop", (e) => take(e.dataTransfer.files));
+  $("expect").addEventListener("input", run);
+  listFiles();
+  if (!subtle) show("ng", T("このブラウザでは確かめられません", "This browser cannot verify signatures"), T("https:// か、PC の中のファイルとして開いてください。", "Open this page over https:// or as a local file."), null);
+})();
+</script>
+</body>
+</html>

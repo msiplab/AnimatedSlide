@@ -35,6 +35,7 @@ for old = ["asl-chart.js", "asl-cast.js"]                     % 0.9.0 / 0.10.0 �
     if isfile(fullfile(outDir, old)), delete(fullfile(outDir, old)); end
 end
 for nm = ["pwa.js", "pwa.css", "manifest.webmanifest"], copyfile(fullfile(pwaDir, nm), fullfile(outDir, nm)); end
+copyfile(fullfile(slc.coreRoot(), "resources", "slc-sign.html"), fullfile(outDir, "slc-sign.html"));   % 署名を確かめるページ (…/pwa/slc-sign.html。SlideCore と同じもの)
 sw = string(asl.readText(fullfile(pwaDir, "sw.js")));
 page = strjoin(string(arrayfun(@(f) jsonencode(char("./" + f.rel)), [css; js], UniformOutput=false)), ", ");
 writeText(fullfile(outDir, "sw.js"), replace(replace(sw, "__VERSION__", v), "__PAGE__", page));

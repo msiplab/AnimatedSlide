@@ -847,7 +847,7 @@ classdef AnimatedSlideApp < handle
             uilabel(g, Text=tr("組み込みのプラグイン (グラフ・背景・クイズ…) と、取り込んだプラグイン。取り込めるのは、宣言だけのもの (plugin.json と画像) と MATLAB のコードのもの (初めて使うときに確認します)。作り方は PLUGINS.md"), ...
                 WordWrap="on", Tag="muted", FontSize=11);
             app.PluginList = uilistbox(g, Items={}, Tooltip=tr("組み込みのプラグインと、利用者が足した宣言だけのプラグイン (@ 行のひな形と画像)"));
-            bg = uigridlayout(g, [1 5], ColumnWidth={"fit", "fit", "fit", "fit", "fit"}, Padding=0, ColumnSpacing=8);
+            bg = uigridlayout(g, [1 6], ColumnWidth={"fit", "fit", "fit", "fit", "fit", "fit"}, Padding=0, ColumnSpacing=8);
             uibutton(bg, Text=tr("取り込む…"), ButtonPushedFcn=@(~, ~) app.onImportPlugin(), ...
                 Tooltip=tr("宣言だけのプラグインのフォルダ (plugin.json と画像) を選んで、利用者のプラグインのフォルダにコピーします"));
             uibutton(bg, Text=tr("フォルダを開く"), ButtonPushedFcn=@(~, ~) app.onOpenPluginFolder(), ...
@@ -857,6 +857,7 @@ classdef AnimatedSlideApp < handle
                 Tooltip=tr("一覧で選んだ MATLAB のコードのプラグインを、次に使うときにもう一度確認するようにします"));
             uibutton(bg, Text=tr("アドオン…"), ButtonPushedFcn=@(~, ~) app.onAddons(), ...
                 Tooltip=tr("アドオン (キャラクター・プラグイン・TeX のテーマをまとめたフォルダ) を足す・外す。VoicedSlide・RefactoredSlide と共通です"));
+            uibutton(bg, Text=slc.tr("署名…"), ButtonPushedFcn=@(~, ~) app.onSigning(), Tooltip=slc.tr("書き出したファイルに署名を付ける設定と、署名の鍵 (作る・選ぶ・指紋・確かめる)。3 つのアプリで共通です"));
             uilabel(g, Text=tr("［許可を取り消す］は、一覧でそのプラグインを選んでから押します。取り込んだ・読み直したときは、開いている台本も読み直します。"), ...
                 WordWrap="on", Tag="muted", FontSize=11);
             cg = uigridlayout(g, [1 2], ColumnWidth={"fit", "1x"}, Padding=0, ColumnSpacing=8);
@@ -1095,6 +1096,18 @@ classdef AnimatedSlideApp < handle
             % アドオンの窓 (SlideCore の slc.addonWindow。登録は VoicedSlide・RefactoredSlide と共通)。変えたらプラグインと姿の一覧を読み直す
             th = string(app.Cfg.theme); if ~ismember(th, ["light", "dark"]), th = ""; end
             slc.addonWindow(App="AnimatedSlide", Theme=th, OnChange=@() app.onAddonsChanged());
+        end
+
+        function onSigning(app)
+            % 署名の窓 (SlideCore の slc.signWindow。設定と鍵は VoicedSlide・RefactoredSlide と共通)
+            th = string(app.Cfg.theme); if ~ismember(th, ["light", "dark"]), th = ""; end
+            slc.signWindow(App="AnimatedSlide", Theme=th);
+        end
+
+        function signOutputs(app, files)
+            % 書き出したファイルに署名を付ける (設定で入れてあるときだけ。slc.signOutputs)。フォルダの形は対象外
+            [~, msgs] = slc.signOutputs(files, App="AnimatedSlide " + extractBefore(asl.version() + " ", " "), Parent=app.Fig);
+            for m = msgs', app.log("  " + m); end
         end
 
         function onAddonsChanged(app)
@@ -1938,9 +1951,11 @@ classdef AnimatedSlideApp < handle
             if ~(c.distAslpres || c.distFolder || c.distSingle)
                 error(tr("設定の「記録と配布」で、作るもの (.aslpres / フォルダ / 1 ファイルの HTML) を 1 つ以上選んでください。"));
             end
+            made = strings(0, 1);                                      % 署名を付けるもの (ファイルの形だけ)
             if c.distAslpres
                 pk = asl.exportPackage(viewerDir, fullfile(distDir, name + ".aslpres"), Title=title);
                 app.log(sprintf(tr("  %s  (%.1f MB) … コンテンツファイル。専用ビューワー (AnimatedSlideViewer)・PWA・AnimatedSlideApp で開く"), pk, dir(pk).bytes / 1e6));
+                made(end + 1) = pk;
             end
             if c.distFolder
                 web = asl.exportStandalone(viewerDir, fullfile(distDir, name + "_web"), Title=title);
@@ -1955,6 +1970,7 @@ classdef AnimatedSlideApp < handle
                 if ~asl.getf(c, "distLock", false) || strlength(pass) > 0
                     one = asl.exportStandalone(viewerDir, fullfile(distDir, name + ".html"), Single=true, Title=title, Mp3=c.distMp3, Passphrase=pass);
                     pass = ""; %#ok<NASGU> 合言葉はすぐ忘れる
+                    made(end + 1) = one;
                     if asl.getf(c, "distLock", false)
                         app.log(sprintf(tr("  %s  (%.1f MB) … 1 ファイルの HTML (閲覧用の合言葉つき。合言葉は別の経路で伝えてください)"), one, dir(one).bytes / 1e6));
                     else
@@ -1962,6 +1978,7 @@ classdef AnimatedSlideApp < handle
                     end
                 end
             end
+            app.signOutputs(made);
             app.log(tr("配布用に書き出しました: ") + distDir);
         end
 
@@ -2018,6 +2035,7 @@ classdef AnimatedSlideApp < handle
             if strlength(html) > 0
                 app.log(sprintf(tr("  %s  (%.1f MB) … 代理モードの 1 ファイルの HTML (ダブルクリックでキャラクターが読む)"), html, dir(html).bytes / 1e6));
             end
+            app.signOutputs([string(mp4); string(html)]);
         end
 
         function doPresent(app, dlg)
