@@ -11,11 +11,11 @@ AnimatedSlide に**同梱しているもの**と、**同梱せずに呼び出す
 |---|---|---|
 | `+asl/`・`AnimatedSlideApp.m`・`aslSetup.m`・`tests/` | このプロジェクトで書いた**自作** | — |
 | `web/`（HTML・CSS・JavaScript） | **自作**。外部ライブラリ・CDN・他人のコードの断片を**含まない**（ビューワーは素の JavaScript、グラフも自前の SVG 描画） | — |
-| `latex/aslnarration.sty` | **自作**。VoicedSlide の `s2vnarration.sty`（同じ作者）を読み込んで拡張する | — |
+| `latex/aslnarration.sty` | **自作**。SlideCore の `latex/s2vnarration.sty`（同じ作者）を読み込んで拡張する | — |
 | `docs/tutorial/`・`samples/` | **自作**（文章・デモのスライドとも。引用した他人の文章はない） | — |
 | `docs/tutorial/tutorial-demo-ceb6_public.json` | チュートリアルの修了証のデモ用の公開鍵（`asl.certKeys` で作った。秘密鍵は捨てた） | — |
 | `samples/plugins/example-theme/bg-gradient.png` | **自作**（MATLAB で計算したグラデーション。宣言だけのプラグインの見本） | MIT |
-| `tools/`（`makeMsipCharacter.m`・`openjtalk_tts.py` ほか） | **自作** | — |
+| `tools/`（`makeMsipCharacter.m`・`anime_portrait.py` ほか） | **自作** | — |
 | `characters/msip/`（キャラクター「ミッピー」の部品 PNG と character.json） | `tools/makeMsipCharacter.m` が**図形から生成**したもの（手描きの絵・他人の素材は使っていない）。意匠は下の MSIP Lab のロゴをもとにした派生 | 研究室のもの |
 | `resources/logomsiplab.png` | **MSIP Lab（新潟大学 村松研究室）のロゴ**。VoicedSlide（同じ作者）から複製 | 研究室以外での転用は不可 |
 
@@ -26,8 +26,8 @@ AnimatedSlide に**同梱しているもの**と、**同梱せずに呼び出す
 ## 土台
 
 - **SlideCore**（別のリポジトリ https://github.com/msiplab/SlideCore。同じ作者、MIT）: VoicedSlide と共通の部品（台本・tex・PDF と指し棒の位置・声の合成・聞き取り・設定）。
-  開発では隣のフォルダ `../SlideCore` に置き、MATLAB Drive の写し・ツールボックス（`.mltbx`）・単独アプリには `SlideCore/` として同梱する（`tools/publishToMatlabDrive`・`buildToolbox`・`buildApp`）。
-- **VoicedSlide**（別のリポジトリ msiplab/VoicedSlide。同じ作者）: 姉妹のアプリ。0.7.0 から AnimatedSlide は使わない
+  git で取り出すときは隣のフォルダ `../SlideCore` に置き、フォルダの形（MATLAB Drive の写し）・ツールボックス（`.mltbx`）・単独アプリには `SlideCore/` として同梱する（`tools/publishToMatlabDrive`・`buildToolbox`・`buildApp`）。
+- **VoicedSlide**（別のリポジトリ https://github.com/msiplab/VoicedSlide。同じ作者）: 姉妹のアプリ。0.7.0 から AnimatedSlide は使わない
   （［🎞 VoicedSlide 用に書き出す］で渡す資料を作るだけ）。
 
 ## 外部ツール（同梱せず、利用者が入れて呼び出すだけ）
@@ -98,7 +98,7 @@ MATLAB・Simulink・Photoshop・Premiere Pro・Windows・PowerPoint などの名
 
 発表者の音声・文字起こし・学習用の声は、**この PC の中だけ**で扱います。
 文字起こしは whisper.cpp、相棒の返事は Ollama（`localhost` のみ）、音声合成は PC の中のエンジンを使い、
-ネットワークには送りません。詳しくは [CLAUDE.md](CLAUDE.md) を参照してください。
+ネットワークには送りません。詳しくは [MANUAL.md](MANUAL.md) の「声・聞き取り・相棒（chat）」を参照してください。
 
 ## 開発に使ったツール
 

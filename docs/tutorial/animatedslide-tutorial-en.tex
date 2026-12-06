@@ -28,7 +28,7 @@
 \subtitle{A live presentation viewer where a character moves with your slides}
 \author[Shogo Muramatsu]{Shogo Muramatsu}
 \institute[Niigata University]{Electrical and Information Engineering Program, Faculty of Engineering, Niigata University\\Anime and Visual Media Resources Sciences Program,\\Graduate School of Integrated Arts and Sciences, Niigata University}
-\date[October 2026]{October 2026\\[1mm]{\footnotesize App version: 0.33.0 (2026-10-30)}}
+\date[December 2026]{December 2026\\[1mm]{\footnotesize App version: 1.0.0 (2026-12-06)}}
 
 \begin{document}
 
@@ -123,7 +123,7 @@
   \begin{itemize}
     \item \positive{MATLAB} R2023b or later (tested on R2026b)
     \item Toolboxes: Audio / Signal Processing / Image Processing / Text Analytics
-    \item \positive{SlideCore} (shared components; the neighboring folder \cmd{../SlideCore}, bundled in the MATLAB Drive copy)
+    \item \positive{SlideCore} (shared components; the neighboring folder \cmd{../SlideCore}, bundled in the toolbox)
     \item \positive{Poppler} (\cmd{pdftoppm}) or Photoshop: converts PDFs to images
   \end{itemize}
   \begin{vex}{Optional (you can add them later)}
@@ -135,20 +135,20 @@
 
 %=============================================================
 \begin{frame}{Installing: with or without MATLAB}
-  \narration[en]{There are three ways to install the app.
-    If you have MATLAB, just double-click the [*toolbox] file.
-    If you do not have MATLAB, use the installer of the [*standalone app]; the free MATLAB Runtime is installed with it.
+  \narration[en]{How you install the app depends on who you are.
+    If you have MATLAB, download the [*toolbox] file from GitHub and double-click it.
+    The [*standalone app] for people without MATLAB is not published. If a distributor provides one, use its installer.
     If you [*just watch] a presentation, you need nothing; it opens in a web browser.}
   \aslcue{mark:1 expr=happy act=point}
   \aslcue{mark:2 expr=thinking act=point}
   \aslcue{mark:3 act=nod}
   \begin{itemize}
     \itemsep2mm
-    \item With MATLAB: double-click the \positive{toolbox} \cmd{AnimatedSlide-<version>.mltbx} → \cmd{AnimatedSlideApp}
-    \item Without MATLAB: the \positive{standalone app} (\cmd{AnimatedSlideInstaller}; it also installs the free MATLAB Runtime) → AnimatedSlide in the Start menu
+    \item With MATLAB: double-click the \positive{toolbox} \cmd{AnimatedSlide-<version>.mltbx} (from GitHub Releases) → \cmd{AnimatedSlideApp}
+    \item Without MATLAB: the \positive{standalone app} (\cmd{AnimatedSlideInstaller} from your distributor; with the free MATLAB Runtime) → AnimatedSlide in the Start menu
     \item To \positive{just watch} a talk: install nothing (a single HTML file or the PWA)
   \end{itemize}
-  \begin{vex}{Installers are in a shared folder prepared by whoever distributes the app}
+  \begin{vex}{The standalone app is not published (build it with \cmd{tools/buildApp})}
     Tools such as Poppler are needed in every form. The standalone app cannot run MATLAB-code plugins or \cmd{@chart fn=}
   \end{vex}
 \end{frame}
@@ -520,7 +520,7 @@
   \begin{vex}{The dedicated viewer}
     \footnotesize
     \positive{PWA}: open \cmd{docs/pwa/} in a browser and drop the file. Install it as an app to use it offline.\\
-    \positive{MATLAB Compiler}: \cmd{buildViewerApp} makes \cmd{AnimatedSlideViewer} (runs on MATLAB Runtime).\\
+    \positive{MATLAB Compiler}: build \cmd{AnimatedSlideViewer} yourself with \cmd{buildViewerApp} (runs on MATLAB Runtime).\\
     For many talks, \cmd{asl.exportSite} makes an \cmd{index.html} list with one shared \cmd{viewer/}.
   \end{vex}
   \refline{The companion (chat) and the microphone work only in the MATLAB app.}

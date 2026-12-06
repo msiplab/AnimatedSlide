@@ -1,9 +1,9 @@
 /* AnimatedSlide PWA service worker: アプリの殻 (ページ・スクリプト・アイコン) をキャッシュしてオフラインでも開けるようにする。
-   版 (0.46.1__2026-12-05_-202612052203) が変わると殻のキャッシュを入れ替える。
+   版 (1.0.0__2026-12-06_-202612061426) が変わると殻のキャッシュを入れ替える。
    ?open= で取り寄せた .aslpres (同じサーバーのもの) は別のキャッシュ (TALKS。版を上げても消さない) に取っておき、
    オフラインのときはそれを返す。オンラインのときは毎回取り寄せる (資料の更新が見えるように)。
    展開した中身は blob: なのでここは通らない。                                                            */
-const CACHE = "asl-pwa-0.46.1__2026-12-05_-202612052203";
+const CACHE = "asl-pwa-1.0.0__2026-12-06_-202612061426";
 const TALKS = "asl-pwa-talks";
 // ページの JS / CSS ("./viewer.css", "./plugins/scene/page.css", "./plugins/live/page.css", "./plugins/quiz/page.css", "./plugins/course/page.css", "./viewer.js", "./asl-char.js", "./asl-narr.js", "./plugins/scene/page.js", "./plugins/cast/page.js", "./plugins/chart/page.js", "./plugins/live/page.js", "./plugins/quiz/page.js", "./plugins/course/cert.js", "./plugins/course/page.js", "./asl-input.js") は tools/buildPwa が asl.webScripts の並び (組み込みのプラグインも) から書く
 const SHELL = ["./", "./index.html", "./viewer.css", "./plugins/scene/page.css", "./plugins/live/page.css", "./plugins/quiz/page.css", "./plugins/course/page.css", "./viewer.js", "./asl-char.js", "./asl-narr.js", "./plugins/scene/page.js", "./plugins/cast/page.js", "./plugins/chart/page.js", "./plugins/live/page.js", "./plugins/quiz/page.js", "./plugins/course/cert.js", "./plugins/course/page.js", "./asl-input.js",

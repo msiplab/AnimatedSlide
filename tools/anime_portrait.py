@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Shogo Muramatsu
 """Anime-style portrait from a face photo (AnimatedSlide, asl.makeAnimePortrait).
 
     python anime_portrait.py --photo me.jpg --out <folder> [--seed 0] [--steps 40] [--size 1024] [--quant auto]

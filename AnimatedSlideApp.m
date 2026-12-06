@@ -4,12 +4,12 @@ classdef AnimatedSlideApp < handle
     %   app = AnimatedSlideApp;
     %   app = AnimatedSlideApp("slides.pdf");
     %
-    %   1. ［PDF…］でスライドを選ぶ (出力先と台本の既定パスも決まる)
+    %   1. ［選ぶ…］でスライドを選ぶ (出力先と台本の既定パスも決まる)
     %   2. 台本 (<pdf>_script.md) にセリフと @ 行 (キャラクター・グラフの指示) を書く
     %   3. ［② 書き出し］でビューワーの素材 (<pdf>_out/viewer) を作る
     %   4. ［▶ プレゼンを始める］で発表窓を開く。→ / Space で段階とスライドを送る
     %
-    %   処理本体は +asl (土台の VoicedSlide は +vs)。VoicedSlideApp の画面の作りを写している。
+    %   処理本体は +asl (共通の部品 SlideCore は +slc)。VoicedSlideApp の画面の作りを写している。
 
     properties (SetAccess = private)   % 外から見える (スクリプト・テストから使う)
         Presenter = []            % 発表窓 (asl.Presenter)

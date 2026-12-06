@@ -7,7 +7,8 @@ function outDir = buildApp(outDir, opts)
 %   できるもの (outDir の中):
 %     installer/  … AnimatedSlideInstaller (MATLAB Runtime をネットから入れてアプリを入れる。利用者にはこれを渡す)
 %     app/        … AnimatedSlide.exe (Linux は AnimatedSlide と run_AnimatedSlide.sh)。Runtime を入れてある PC ならこれだけで動く
-%     templates/、AnimatedSlideユーザーマニュアル.pdf、AnimatedSlide入門.pdf、はじめに.txt
+%     templates/、はじめに.txt、LICENSE、CREDITS.md、マニュアルと入門の PDF (AnimatedSlideユーザーマニュアル.pdf・AnimatedSlide入門.pdf・
+%     Introduction to AnimatedSlide.pdf。docs/manual・docs/tutorial で組版してあるときだけ)
 %   MATLAB Compiler はその OS のものしか作れないので、Windows 版は Windows で、Linux 版は Linux で作る。
 %   できたものは MATLAB Drive の slidetools/windows/AnimatedSlide/ (Linux は linux/AnimatedSlide/) に置く。
 %   中身は publishToMatlabDrive(…, Media=false) の写し (SlideCore も) を一時フォルダに作ってから固める
@@ -85,8 +86,8 @@ if strlength(link) > 0, share = "共有リンク: " + link; else, share = "(共�
 t = [
 "AnimatedSlide " + appVer + " (単独アプリ / standalone application)"
 ""
-"MATLAB を持っていない人のための形です。MATLAB を持っている人は、MATLAB Drive の共有フォルダ " + tools + " の"
-"toolbox/AnimatedSlide-<版>.mltbx (ツールボックス) を使ってください。"
+"MATLAB を持っていない人のための形です。MATLAB を持っている人は、ツールボックス AnimatedSlide-<版>.mltbx を使ってください"
+"(https://github.com/msiplab/AnimatedSlide/releases か、共有フォルダ " + tools + " の toolbox/)。"
 share
 ""
 "■ 入れ方"
@@ -94,7 +95,7 @@ share
 "  (Runtime がすでにある PC では、app/ の AnimatedSlide をそのまま実行できます)"
 ""
 "■ 使い方"
-"  AnimatedSlide入門.pdf と AnimatedSlideユーザーマニュアル.pdf (「入れ方と配り方」の章) を見てください。"
+"  AnimatedSlide入門.pdf と AnimatedSlideユーザーマニュアル.pdf (「入れ方」の節) を見てください。"
 "  templates/ に、PDF に添える台本と beamer のひな形があります。"
 "  Poppler (pdftoppm) が要ります。声・聞き取り・相棒は MATLAB 版と同じく、その PC に入れたツールを使います。"
 ""
@@ -103,7 +104,7 @@ share
 ""
 "--- English ---"
 "For users without MATLAB. Run installer/AnimatedSlideInstaller (it downloads the free MATLAB Runtime)."
-"See the user manual (chapter ""Installing and distributing""). Poppler (pdftoppm) is required."
+"See the user manual (section ""入れ方""). Poppler (pdftoppm) is required."
 "MATLAB-code plugins and @chart fn= are not available in the standalone application."
 ];
 writelines(t, file, Encoding="UTF-8");

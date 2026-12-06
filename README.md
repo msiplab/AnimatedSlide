@@ -1,6 +1,6 @@
 # AnimatedSlide
 
-バージョン 0.47.0 (2026-12-06)
+バージョン 1.0.0 (2026-12-06)
 
 PDF のスライドと台本から、**アニメーションのキャラクター・吹き出し・声**を重ねて映す、MATLAB の**ライブ発表ビューワー**です。動画は書き出さず、アプリそのものを発表に使います。発表者が自分の声で話し、キーでスライドと「段階」を送ると、キャラクター「ミッピー」が表情や相づちで反応します。
 
@@ -10,21 +10,34 @@ VoicedSlide（スライド + セリフ → ナレーション動画）と共通�
 
 ## 入れ方 (MATLAB を持っている人・持っていない人)
 
-インストール用のファイルは、配る人が用意する MATLAB Drive の共有フォルダ（この文書では仮に **`slidetools`** と書きます。閲覧のみ。どれを選ぶかは中の `README.txt`）にあります。
-
 | 使う人 | 入れるもの | 起動 |
 |---|---|---|
-| **MATLAB を持っている** | ツールボックス `slidetools/toolbox/AnimatedSlide-<版>.mltbx` をダブルクリック (SlideCore も入る。更新・削除は MATLAB の［アドオン］→［アドオンの管理］)。またはアプリの共有フォルダ `animatedslide` を自分の MATLAB Drive に写して `aslSetup` | `AnimatedSlideApp` |
-| **MATLAB を持っていない** | 単独アプリ `slidetools/windows/AnimatedSlide/` (Linux は `linux/AnimatedSlide/`) の `installer/AnimatedSlideInstaller` を実行 (無料の MATLAB Runtime もネットから入る) | スタート メニューの AnimatedSlide |
+| **MATLAB を持っている** (かんたん) | ツールボックス: [Releases](https://github.com/msiplab/AnimatedSlide/releases) から `AnimatedSlide-<版>.mltbx` をダウンロードしてダブルクリック (SlideCore も入る。更新・削除は MATLAB の［アドオン］→［アドオンの管理］) | `AnimatedSlideApp` |
+| **MATLAB を持っている** (開発者・最新の main) | AnimatedSlide と共通の部品 SlideCore を、同じ親フォルダに並べて取り出す (下のコマンド) | AnimatedSlide のフォルダで `AnimatedSlideApp` |
+| **MATLAB を持っていない** | 単独アプリは公開していません。MATLAB Compiler を持つ人が `tools/buildApp` で作って渡せます。作り方と、受け取った人の入れ方は [MANUAL.md](MANUAL.md) の 3.1「単独アプリを自分で作る」「単独アプリを使う（受け取った人）」 | スタート メニューの AnimatedSlide |
 | **発表を見るだけ** | 何も入れない。発表者から受け取った 1 ファイルの HTML・`.aslpres` (PWA・専用ビューワー) を開く | ダブルクリック |
 
-どの形でも、PDF を画像にする Poppler (`pdftoppm`) などの外部のツールは、その PC に入れます。単独アプリでは、MATLAB のコードのプラグインと `@chart fn=` (MATLAB の関数で計算するグラフ) は使えません。詳しくは [MANUAL.md](MANUAL.md) の「3.1 入れ方」。
+git で取り出すとき:
+
+```bash
+git clone https://github.com/msiplab/AnimatedSlide.git
+git clone https://github.com/msiplab/SlideCore.git     # 共通の部品。AnimatedSlide の隣 (同じ親フォルダ) に置く
+```
+
+```matlab
+cd AnimatedSlide       % 取り出した AnimatedSlide のフォルダ
+AnimatedSlideApp       % アプリが aslSetup を呼び、AnimatedSlide と隣の SlideCore (+slc) をパスに加える
+```
+
+git を使わないときは、GitHub の［Code］→［Download ZIP］で 2 つとも取り出し、フォルダの名前を `AnimatedSlide`・`SlideCore` に直して並べます。SlideCore は 0.19.0 以上が要ります。
+
+どの形でも、PDF を画像にする Poppler (`pdftoppm`) などの外部のツールは、その PC に入れます。単独アプリでは、MATLAB のコードのプラグインと `@chart fn=` (MATLAB の関数で計算するグラフ) は使えません。配る人が共有フォルダを用意しているときの入れ方も含めて、詳しくは [MANUAL.md](MANUAL.md) の「3.1 入れ方」。
 
 ## 使い方
 
 ```matlab
-aslSetup                       % 1 回だけ (Drive の写し・git clone のとき): AnimatedSlide と共通の部品 SlideCore (+slc) をパスに加える
-AnimatedSlideApp               % アプリを起動
+AnimatedSlideApp               % アプリを起動 (アプリが aslSetup を呼び、AnimatedSlide と共通の部品 SlideCore (+slc) をパスに加える)
+aslSetup                       % アプリを開かずに asl.* の関数を使うとき (MATLAB を起動するたびに。ツールボックスで入れたときは要らない)
 AnimatedSlideApp("lecture.pdf")
 ```
 
@@ -123,7 +136,7 @@ AnimatedSlideApp("docs/tutorial/animatedslide-tutorial.tex")   % アプリから
 |---|---|---|
 | `名前.aslpres`（コンテンツファイル。zip） | 専用ビューワー / PWA / `AnimatedSlideApp("x.aslpres")` | 発表のファイルだけを渡す。中身は素材一式と `manifest.json` |
 | `名前_web/`（フォルダ） | `index.html` をダブルクリック | USB メモリや共有フォルダで配る |
-| `名前.html`（1 ファイル。画像と声を埋め込む） | ダブルクリック | メールや LMS で配る（チュートリアルで 8 MB） |
+| `名前.html`（1 ファイル。画像と声を埋め込む） | ダブルクリック | メールや LMS で配る（チュートリアルで 9 MB） |
 
 資料が何本もあるときは、共通のスクリプトを 1 つのサブフォルダにまとめられます: `asl.exportStandalone(viewerDir, "site/talk1.html", Shared="asl")` で `site/asl/`（共通の JS と CSS）、`site/talk1.html`、`site/talk1_files/`（その資料の素材）になります。資料を足すたびに同じ `Shared` で呼べば、共通部分は上書きされ、版を上げるときは `asl/` だけ入れ替えます。
 
@@ -132,7 +145,7 @@ AnimatedSlideApp("docs/tutorial/animatedslide-tutorial.tex")   % アプリから
 **専用ビューワー**は 2 つあります。
 
 - **PWA（ブラウザだけで動く）**: `docs/pwa/` を Web サーバーに置く（研究室のサーバーなど。GitHub Pages を使うなら、リポジトリの Settings → Pages で `main` の `/docs` を公開して `https://msiplab.github.io/AnimatedSlide/pwa/`）。開いたページに `.aslpres` をドロップするか、`?open=<URL>` で直接開けます。Chrome / Edge の「アプリとしてインストール」で自分の窓を持つアプリになり、一度開けばオフラインでも動きます。`?open=` で開いた資料も取っておかれ、オフラインで同じ URL から開けます。中身は `tools/buildPwa.m` が `web/` から組み立てます（外部ライブラリなし。zip の展開もブラウザ内蔵の機能）
-- **MATLAB Compiler の単独アプリ**: `tools/buildViewerApp` で `dist/viewer-app/AnimatedSlideViewer`（Windows なら `.exe`）を作ります。MATLAB の無い PC では同じ版の MATLAB Runtime が要ります。`AnimatedSlideViewer 名前.aslpres` か、起動してからファイルを選びます
+- **MATLAB Compiler の単独アプリ**: 公開はしていません。MATLAB Compiler を持つ発表者が、自分で `addpath tools; buildViewerApp` で `dist/viewer-app/AnimatedSlideViewer`（Windows なら `.exe`）を作って配ります。MATLAB の無い PC では同じ版の MATLAB Runtime が要ります。`AnimatedSlideViewer 名前.aslpres` か、起動してからファイルを選びます
 
 ## グラフ (@chart)
 
@@ -188,14 +201,16 @@ sh ./models/download-ggml-model.sh small && sh ./models/download-vad-model.sh si
 ollama pull qwen2.5:7b
 ```
 
-## MATLAB Drive から使う
+## 配る人が共有フォルダを用意しているとき
 
-配る人が用意する MATLAB Drive の共有フォルダ（この文書では仮に `animatedslide` と書きます）には、アプリの動作に要るものだけが入っています。共通の部品 SlideCore も中（`SlideCore/`）に入っているので、このフォルダだけで動きます。自分の MATLAB Drive にコピーしてから、MATLAB でそのフォルダに移動して `aslSetup` → `AnimatedSlideApp` です。一番上にチュートリアルの PDF と動画（`AnimatedSlide入門.pdf` / `.mp4`）、マニュアルの PDF、チュートリアルのコンテンツファイル（`AnimatedSlide入門.aslpres`。`AnimatedSlideApp("AnimatedSlide入門.aslpres")` で開けます）、`pwa/` があります。ツールボックス（`.mltbx`）と、MATLAB を持たない人向けの単独アプリのインストーラーは、別の共有フォルダ `slidetools` にあります（上の「入れ方」）。開発者は `tools/publishToMatlabDrive`・`buildToolbox`・`buildApp` で更新します。
+研究室などでアプリを配る人は、`tools/buildToolbox`（ツールボックス `.mltbx`）・`tools/publishToMatlabDrive`（フォルダの形）・`tools/buildApp`（単独アプリとインストーラー。MATLAB Compiler）で配るものを作り、自分の MATLAB Drive の共有フォルダなどに置けます。公開の共有フォルダはありません。この文書では、置き場所を仮に `slidetools`（ツールボックスと単独アプリ）・`animatedslide`（フォルダの形）と書きます。
+
+フォルダの形 `animatedslide` には、アプリの動作に要るものだけが入っています。共通の部品 SlideCore も中（`SlideCore/`）に入っているので、このフォルダだけで動きます。自分の MATLAB Drive か PC に写してから、MATLAB でそのフォルダに移動して `AnimatedSlideApp` です。一番上にチュートリアルの PDF と動画（`AnimatedSlide入門.pdf` / `.mp4`）、マニュアルの PDF、チュートリアルのコンテンツファイル（`AnimatedSlide入門.aslpres`。`AnimatedSlideApp("AnimatedSlide入門.aslpres")` で開けます）、`pwa/` があります。受け取ったツールボックスと単独アプリのインストーラーの入れ方は [MANUAL.md](MANUAL.md) の「3.1 入れ方」。
 
 ## 必要なもの
 
 - MATLAB R2023b 以降（R2026b で確認）。Audio / Signal Processing / Image Processing / Text Analytics Toolbox（VoicedSlide と同じ）
-- SlideCore 0.4.0 以上（共通の部品。別のリポジトリ https://github.com/msiplab/SlideCore。AnimatedSlide の**隣のフォルダ** `../SlideCore` に clone するか、環境変数 `SLIDECORE_ROOT` で場所を指定。MATLAB Drive の `animatedslide`・ツールボックス・単独アプリには同梱）
+- SlideCore 0.19.0 以上（共通の部品。別のリポジトリ https://github.com/msiplab/SlideCore。AnimatedSlide の**隣のフォルダ** `../SlideCore` に clone するか、環境変数 `SLIDECORE_ROOT` で場所を指定。ツールボックス・フォルダの形・単独アプリには同梱）
 - Poppler（`pdftoppm`）か Photoshop（PDF の画像化）
 - 任意: Ollama（相棒の返事・絵コンテの自動生成）、whisper.cpp（発表者の声を聞く）、pyopenjtalk か OS の音声合成（キャラクターの声）、ffmpeg（記録動画）
 
@@ -209,13 +224,13 @@ ollama pull qwen2.5:7b
 | `characters/` | 既成のキャラクター |
 | `aslSetup.m` | パスの設定 (共通の部品 SlideCore を探す。アプリが自動で呼ぶ) |
 | `plugins/` | 組み込みのプラグイン (scene = 背景・前景、cast = キャラクター、chart = グラフ、live = MATLAB の描画、quiz = クイズ・分岐、course = 学習の記録・修了証)。各 `plugin.json` + MATLAB のクラス + `page.js` |
-| `docs/PLUGINS.md` | プラグインの作り方 (開発者向け。MATLAB Drive では一番上の `PLUGINS.md`) |
-| `tools/` | 開発用の道具 (`publishToMatlabDrive`・`buildToolbox` (.mltbx)・`buildApp` (アプリ全体の単独アプリとインストーラー)・`buildPwa`・`buildViewerApp`・`makeMsipCharacter`) と、実行時に使う `openjtalk_tts.py` |
-| SlideCore (別のリポジトリ https://github.com/msiplab/SlideCore) | VoicedSlide と共通の部品 (`+slc`: 台本・TeX・PDF と指し棒の位置・声の合成・聞き取り・設定)。隣のフォルダ `../SlideCore`。MATLAB Drive の `animatedslide` には同梱 |
+| `docs/PLUGINS.md` | プラグインの作り方 (開発者向け。フォルダの形で配ったものでは一番上の `PLUGINS.md`) |
+| `tools/` | 開発用の道具 (`publishToMatlabDrive`・`buildToolbox` (.mltbx)・`buildApp` (アプリ全体の単独アプリとインストーラー)・`buildPwa`・`buildViewerApp`・`makeMsipCharacter`) と、実行時に使う `anime_portrait.py` (似顔絵の生成) |
+| SlideCore (別のリポジトリ https://github.com/msiplab/SlideCore) | VoicedSlide と共通の部品 (`+slc`: 台本・TeX・PDF と指し棒の位置・声の合成・聞き取り・設定)。隣のフォルダ `../SlideCore`。ツールボックス・フォルダの形・単独アプリには同梱。アドオンの作り方は SlideCore の `ADDONS.md` |
 | `CREDITS.md`・`CHANGELOG.md`・`LICENSE` | 素材と外部ツールの出所と表示義務・変更履歴・MIT |
 | `templates/` | ひな形: PDF に添える台本 (`template_script.md`) と TeX (beamer) のひな形 (`animatedslide-template.tex`)。英語版は `*_en.md` / `*-en.tex` |
 | `samples/demo/` | 見本 (`makeDemo` で PDF と台本を作って開く) |
-| `samples/plugins/example-theme/` | 宣言だけのプラグインの見本 (`@theme`。設定タブの「プラグイン」で取り込む) |
+| `samples/plugins/example-theme/` | 宣言だけのプラグインの見本 (`@theme`。「プラグイン」のタブで取り込む) |
 | `samples/plugins/live-poll/` | MATLAB のコードのプラグインの見本 (`@livepoll`。クイズの答えを発表中に数えて棒グラフに。初めて使うときに確認) |
 | `resources/` | MSIP Lab のロゴ (窓のアイコン・ヘッダー・発表画面の隅) |
 | `latex/aslnarration.sty` | TeX にセリフと演出を書くための命令 |
@@ -228,7 +243,7 @@ ollama pull qwen2.5:7b
 
 素材と外部ツールの出所・**公開するときの表示義務**は [CREDITS.md](CREDITS.md) をご覧ください。
 
-使い方の詳しい説明は [MANUAL.md](MANUAL.md)（PDF 版は `docs/manual/`）。開発者向けの資料は [CLAUDE.md](CLAUDE.md)。
+使い方の詳しい説明は [MANUAL.md](MANUAL.md)（PDF 版は `docs/manual/` で `latexmk` を実行して作ります）。プラグインの作り方は [docs/PLUGINS.md](docs/PLUGINS.md)。
 
 ## 開発について
 

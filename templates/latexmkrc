@@ -9,7 +9,7 @@ $max_repeat    = 5;
 $clean_ext     = 'nav snm vrb run.xml s2v asl';
 
 # aslnarration.sty はこのリポジトリの latex/、s2vnarration.sty は共通の部品 SlideCore の latex/
-# (開発用: 隣の ../../SlideCore、MATLAB Drive の写し: 同梱の ../SlideCore、または環境変数 SLIDECORE_ROOT)
+# (git で取り出したとき: 隣の ../../SlideCore、ツールボックス・フォルダの形: 同梱の ../SlideCore、または環境変数 SLIDECORE_ROOT)
 ensure_path('TEXINPUTS', '../latex//');
 ensure_path('TEXINPUTS', '../../SlideCore/latex//');
 ensure_path('TEXINPUTS', '../SlideCore/latex//');

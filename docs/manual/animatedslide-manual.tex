@@ -11,7 +11,7 @@
 \title{\textcolor{aslgreen}{AnimatedSlide} ユーザーマニュアル\\[2mm]
   \large スライドの横でキャラクターが動き、話し、答える ライブ発表のビューワー}
 \author{新潟大学 工学部 MSIP Lab\quad 村松 正吾\\[1mm]{\small 新潟大学大学院 総合学術研究科 アニメ・映像資源科学プログラム}}
-\date{対応するアプリのバージョン：0.47.0（2026-12-06）\\[2mm]{\small 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}}
+\date{対応するアプリのバージョン：1.0.0（2026-12-06）\\[2mm]{\small 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}}
 
 \begin{document}
 \maketitle
@@ -74,15 +74,15 @@ AnimatedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、ア�
   \toprule
   もの & 用途 & 必須か \\
   \midrule
-  MATLAB R2023b 以降（R2026b で確認） & アプリ本体 & 必須（無ければ単独アプリ。\ref{sec:install}） \\
+  MATLAB R2023b 以降（R2026b で確認） & アプリ本体 & 必須（無いときは \ref{sec:install}） \\
   Audio / Signal Processing / Image Processing / Text Analytics Toolbox & VoicedSlide と同じ（単独アプリには組み込み済み） & 必須 \\
-  SlideCore 0.4.0 以上（共通の部品。別のリポジトリ。隣のフォルダ \code{../SlideCore}。MATLAB Drive の \code{animatedslide}・ツールボックス・単独アプリには同梱） & 台本の読み込み・ポインタの位置探し・音声合成の土台 & 必須 \\
+  SlideCore 0.19.0 以上（共通の部品。別のリポジトリ。隣のフォルダ \code{../SlideCore}。ツールボックス・フォルダの形・単独アプリには同梱） & 台本の読み込み・ポインタの位置探し・音声合成の土台 & 必須 \\
   Poppler（\code{pdftoppm} / \code{pdftotext}）か Adobe Photoshop & PDF の画像化と文字の取り出し & どちらか必須 \\
   音声合成（Windows の標準音声 / WinRT / pyopenjtalk / Style-Bert-VITS2 / 英語は Kokoro） & メイン・サブの声 & 任意 \\
   whisper.cpp（\code{ggml-small} 以上） & 発表者の声の聞き取り（相棒のマイク） & 任意 \\
   Ollama（\code{qwen2.5:7b} など） & 相棒の返事 & 任意 \\
   LuaLaTeX（TeX Live） & \TeX{} からの組版、この文書とチュートリアルの PDF & 任意 \\
-  MATLAB Compiler & 単独アプリ・専用ビューワーを作るとき（開発者） & 任意 \\
+  MATLAB Compiler & 単独アプリ・専用ビューワーを自分で作るとき & 任意 \\
   \bottomrule
 \end{tabularx}
 
@@ -94,30 +94,87 @@ Windows 11 を本番の環境とし、Linux でも動きます。
 
 \subsection{入れ方（MATLAB を持っている人・持っていない人）}\label{sec:install}
 
-アプリは次の 3 つの形で配っています。ツールボックスと単独アプリは、配る人が用意する MATLAB Drive の共有フォルダ（この文書では仮に \code{slidetools} と書きます。閲覧のみ）に、フォルダの形はアプリの共有フォルダ \code{animatedslide} にあります。
+AnimatedSlide は GitHub（\url{https://github.com/msiplab/AnimatedSlide}）で公開しています。使う人ごとの入れ方は次のとおりです。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}X>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+  \toprule
+  使う人 & 入れ方 & 起動 \\
+  \midrule
+  \textbf{MATLAB を持っている人}（かんたん） & \textbf{(A) ツールボックス}：GitHub の Releases から \code{AnimatedSlide-<版>.mltbx} をダウンロードしてダブルクリック。共通の部品 SlideCore も入り、パスも通ります & コマンド ウィンドウで \code{AnimatedSlideApp} \\
+  \textbf{MATLAB を持っている人}（開発者・最新の main を使う人） & \textbf{(B) git で取り出す}：AnimatedSlide と SlideCore を同じ親フォルダに並べる & AnimatedSlide のフォルダで \code{AnimatedSlideApp} \\
+  \textbf{MATLAB を持っていない人} & 単独アプリは公開していません。MATLAB Compiler を持つ人が \code{tools/buildApp} で作れます。配る人から受け取ったときは、そのインストーラーで入れます & スタート メニューの AnimatedSlide \\
+  \textbf{発表を見るだけの人} & 何も入れません。1 ファイルの HTML・PWA・専用ビューワーで見られます（付録 \ref{app:dist}） & ダブルクリック \\
+  \bottomrule
+\end{tabularx}
+
+\paragraph{(A) ツールボックス} Releases のページは \url{https://github.com/msiplab/AnimatedSlide/releases} です。
+\begin{itemize}
+  \item \textbf{更新}：新しい版の \code{.mltbx} をダブルクリックすると前の版と入れ替わります。版の確認と削除は \ui{ホーム} → \ui{アドオン} → \ui{アドオンの管理}。チュートリアルとマニュアルの PDF、ひな形（\code{templates/}）は、AnimatedSlide の \ui{…} → \ui{フォルダーを開く} にあります。ツールボックスのファイルは読み取り専用なので、ひな形は写してから使います。
+  \item \textbf{VoicedSlide も入れるとき}：どちらのツールボックスにも SlideCore が入っています。両方を同じ時期の版にそろえてください（版の違う SlideCore が 2 つあると、起動時に知らせます。後から開いたアプリの SlideCore が、開いている両方のアプリで使われるためです。足りない版のときは、入れ替え方を示して止まります）。
+\end{itemize}
+
+\paragraph{(B) git で取り出す}\mbox{}
+\begin{Verbatim}
+git clone https://github.com/msiplab/AnimatedSlide.git
+git clone https://github.com/msiplab/SlideCore.git   # 共通の部品 (隣に置く)
+\end{Verbatim}
+\begin{Verbatim}
+cd AnimatedSlide       % 取り出した AnimatedSlide のフォルダ
+AnimatedSlideApp       % アプリが aslSetup を呼び、隣の SlideCore (+slc) もパスに加える
+\end{Verbatim}
+\begin{itemize}
+  \item git を使わないときは、GitHub の \ui{Code} → \ui{Download ZIP} で 2 つとも取り出し、フォルダの名前を \code{AnimatedSlide}・\code{SlideCore} に直して、同じ親フォルダに並べます。
+  \item SlideCore は 0.19.0 以上が要ります（古いと、起動時に知らせて止まります）。SlideCore は、AnimatedSlide の中の \code{SlideCore/} → 隣のフォルダ \code{../SlideCore} → 環境変数 \code{SLIDECORE_ROOT} のフォルダ、の順に探します。VoicedSlide は要りません。
+  \item パスは MATLAB を閉じるまでです。次からも AnimatedSlide のフォルダに移動して \code{AnimatedSlideApp} と打ちます。アプリを開かずに \code{asl.*} の関数やテストを使うときは、先に \code{aslSetup} を実行します。
+\end{itemize}
+
+\paragraph{MATLAB を持っていない人（単独アプリ）} 単独アプリ（MATLAB Compiler で作るアプリとインストーラー）は、公開していません。MATLAB Compiler を持つ人が自分で作り、同じ研究室や部署などの MATLAB を持っていない人に渡します。
+
+\paragraph{単独アプリを自分で作る} 要るものは、MATLAB と MATLAB Compiler（アプリが使う Toolbox も。\ref{sec:req} 章）、AnimatedSlide と SlideCore を並べて取り出したもの（上の (B)）、作りたい OS の PC です。MATLAB Compiler は、動かしている OS のものだけ作れます（Windows 版は Windows で、Linux 版は Linux で）。MATLAB Compiler が無いと、\code{buildApp} はエラーで止まります。
+\begin{Verbatim}
+cd AnimatedSlide     % 取り出した AnimatedSlide のフォルダ
+addpath tools
+buildApp             % dist/app-win64/ (Linux は dist/app-glnxa64/) に。数分かかる
+buildApp("dist/try", Installer=false)    % 実行ファイルだけ (試すとき。速い)
+\end{Verbatim}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}X@{}}
+  \toprule
+  できるもの & 中身 \\
+  \midrule
+  \code{installer/} & インストーラー \code{AnimatedSlideInstaller}。\textbf{渡すのはこれ}です（無料の MATLAB Runtime をネットから入れて、アプリを入れます） \\
+  \code{app/} & 実行ファイル \code{AnimatedSlide.exe}（Linux は \code{AnimatedSlide} と \code{run_AnimatedSlide.sh}）。SlideCore・組み込みのプラグイン・キャラクター・\code{LICENSE}・\code{CREDITS.md} は、この中に入っています \\
+  横に置くファイル & \code{templates/}（ひな形）、\code{はじめに.txt}、\code{LICENSE}、\code{CREDITS.md}、マニュアルと入門の PDF \\
+  \bottomrule
+\end{tabularx}
+\begin{itemize}
+  \item マニュアルと入門の PDF は、あるときだけ入ります（PDF はリポジトリに入っていません）。入れるときは、\code{buildApp} の前に \code{docs/manual} と \code{docs/tutorial} で \code{latexmk} を実行して組版します（LuaLaTeX）。
+  \item \code{はじめに.txt} に書く共有フォルダの名前とリンクは、アドオンの \code{settings.json} の \code{toolsFolder}・\code{shareLink} から読みます（SlideCore の \code{ADDONS.md}）。アドオンが無いと、名前は仮の \code{slidetools}、リンクは「配った人に聞いてください」になります。
+  \item \textbf{渡すときの注意}：組み立てに使った MATLAB のライセンスの条件に従ってください（アカデミック向けなど、使う目的や渡せる相手が限られるライセンスがあります）。アプリには AnimatedSlide のライセンス（MIT。\code{LICENSE}）がそのまま当てはまります。外部のツールは入っていません。
+\end{itemize}
+
+\paragraph{単独アプリを使う（受け取った人）}\mbox{}
+\begin{itemize}
+  \item \textbf{入れる}：出力のフォルダをまるごと受け取り、\code{installer/} の \code{AnimatedSlideInstaller} を実行します。インターネットにつないでおきます（無料の MATLAB Runtime（数 GB）をダウンロードするので、最初は時間がかかります）。Windows では、コード署名の無いアプリとして警告が出ることがあります。\ui{詳細情報} → \ui{実行} で進めます。
+  \item \textbf{起動}：Windows はスタート メニューの AnimatedSlide です。組み立てたのと同じリリースの MATLAB Runtime がすでにある PC では、\code{app/} の実行ファイルをそのまま実行できます（Linux は \code{./run_AnimatedSlide.sh <Runtime のフォルダ>}）。最初の起動は 1 分ほどかかります（Windows では、その間ロゴと「起動しています…」の画面が出ます）。
+  \item \textbf{外部のツール}：Poppler・音声合成・whisper.cpp・Ollama・ffmpeg・\TeX{} は MATLAB 版と同じく、その PC に入れたものを使います（次の節から）。
+  \item \textbf{できないこと}：MATLAB のコードのプラグイン（\ref{sec:plugins} 章）と \code{@chart fn=}（MATLAB の関数で計算するグラフ）は使えません（MATLAB 版で使ってください）。
+  \item \textbf{更新}：新しい版のインストーラーを実行します。
+\end{itemize}
+
+\paragraph{配る人が共有フォルダを用意している場合} 研究室などでアプリを配る人は、次の 3 つの形を作って、自分の MATLAB Drive の共有フォルダなどに置けます（公開の共有フォルダはありません）。この文書では、置き場所を仮に \code{slidetools}（ツールボックスと単独アプリ）・\code{animatedslide}（フォルダの形）と書きます。受け取った人は次のように入れます。
 
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}X@{}}
   \toprule
   形 & 向いている人 & 入れ方と起動 \\
   \midrule
-  \textbf{ツールボックス}（\code{toolbox/} の \code{AnimatedSlide-<版>.mltbx}） & MATLAB を持っている人（おすすめ） & ダブルクリックで入れます（SlideCore も入り、パスも通ります）。コマンド ウィンドウで \code{AnimatedSlideApp} \\
-  \textbf{フォルダ}（共有フォルダそのもの） & MATLAB を持っていて、見本・テスト・中身も見たい人 & 自分の MATLAB Drive か PC に写し、そのフォルダで \code{aslSetup} → \code{AnimatedSlideApp} \\
-  \textbf{単独アプリ}（\code{windows/} の下の AnimatedSlide の installer。Linux は \code{linux/} の下） & MATLAB を持っていない人 & インストーラーを実行（無料の MATLAB Runtime もネットから入ります）。スタート メニューの AnimatedSlide \\
+  \textbf{ツールボックス}（\code{toolbox/} の \code{AnimatedSlide-<版>.mltbx}） & MATLAB を持っている人 & ダブルクリックで入れます（上の (A) と同じ）。コマンド ウィンドウで \code{AnimatedSlideApp} \\
+  \textbf{フォルダ}（共有フォルダ \code{animatedslide} そのもの） & MATLAB を持っていて、見本・テスト・中身も見たい人 & 自分の MATLAB Drive か PC に写し、そのフォルダに移動して \code{AnimatedSlideApp}（SlideCore は中の \code{SlideCore/} に入っています） \\
+  \textbf{単独アプリ}（\code{windows/} の下の AnimatedSlide の installer。Linux は \code{linux/} の下） & MATLAB を持っていない人 & インストーラーを実行（上の「MATLAB を持っていない人」）。スタート メニューの AnimatedSlide \\
   \bottomrule
 \end{tabularx}
 
-\begin{itemize}
-  \item \textbf{ツールボックスの更新}：新しい版の \code{.mltbx} をダブルクリックすると前の版と入れ替わります。版の確認と削除は \ui{ホーム} → \ui{アドオン} → \ui{アドオンの管理}。PDF とひな形（\code{templates/}）は、AnimatedSlide の \ui{…} → \ui{フォルダーを開く} にあります。ツールボックスのファイルは読み取り専用なので、ひな形は写してから使います。
-  \item \textbf{VoicedSlide も入れるとき}：どちらのツールボックスにも SlideCore が入っています。両方を同じ時期の版にそろえてください（版の違う SlideCore が 2 つあると、起動時に知らせます。後から開いたアプリの SlideCore が、開いている両方のアプリで使われるためです）。
-  \item \textbf{単独アプリ}でも、外部のツール（Poppler・音声合成・whisper.cpp・Ollama・ffmpeg・\TeX）はその PC に入れたものを使います。MATLAB のコードのプラグインと \code{@chart fn=}（MATLAB の関数のグラフ）は使えません。最初の起動は 1 分ほどかかります（Windows では、その間ロゴと「起動しています…」の画面が出ます）。
-  \item \textbf{発表を見るだけの人}は何も入れなくてかまいません（1 ファイルの HTML・PWA・専用ビューワー。\ref{app:dist}）。
-  \item \textbf{開発者}は git で取り出します。
-\begin{Verbatim}
-git clone https://github.com/msiplab/AnimatedSlide.git
-git clone https://github.com/msiplab/SlideCore.git   # 共通の部品 (隣に置く)
-\end{Verbatim}
-  MATLAB で AnimatedSlide のフォルダに移動し、\code{aslSetup} を一度実行します。SlideCore が別の場所にあるときは環境変数 \code{SLIDECORE_ROOT} にそのフォルダを設定します。ツールボックスは \code{addpath tools; buildToolbox}、単独アプリとインストーラーは \code{buildApp}（MATLAB Compiler。その OS のものだけ）で作ります。
-\end{itemize}
+配る人は、\code{tools/} の \code{buildToolbox}（ツールボックス）・\code{publishToMatlabDrive}（フォルダの形）・\code{buildApp}（単独アプリとインストーラー。MATLAB Compiler）で作ります。
 
 \subsection{PDF を画像にするツール}
 
@@ -206,7 +263,7 @@ AnimatedSlideApp("talk.aslpres")                    % 配布用のファイル�
   \item[似顔絵] \ui{📷 写真から似顔絵（線画）…} は顔写真から線画の似顔絵を、\ui{🎨 写真から似顔絵（生成）…} は拡散モデル（Qwen-Image-Edit、Apache-2.0。NVIDIA の GPU と Python の環境が要る。約 13〜20 分。\ref{sub:anime} 節）でアニメ風の似顔絵を作り、メインの姿にします（口とまばたきの目も作る）。生成では、作る前の窓で\ui{乱数の種}（変えると別の絵）・\ui{生成の段数}（既定 40）・\ui{眼鏡}（写真のとおり／外す）・\ui{指示に足す一言}（任意）を選べます（0.27.0）。口を開けた絵の口の大きさは、元の閉じた口の幅に自動で合わせます。どちらも写真はこの PC の中だけで処理し、外に送らず保存もしません。本人の顔に限ります。生成した似顔絵は、舞台に出ている間、発表画面と録画の隅に「似顔絵: 写真から生成 AI（Qwen-Image-Edit-2511）で作成」と出ます（始める前の案内とヘルプにも）。メインの声が音声合成のときは「。声は合成音声」も添えます（吹き込みなら添えない。0.27.2）。
   \item[読み替え辞書のタブ（0.34.0）] 合成の声が読み間違える語の読みを表で登録します（表記・読み・言語）。変えるとすぐ辞書のファイル（\code{<PDF 名>_dict.csv}）に保存します（\ref{sub:dict}）。
   \item[相棒 (chat) のタブ] Ollama のモデル、\ui{相棒を始める}、話しかける欄、使うマイクの選択、\ui{🎙 マイクを聞き始める}（\ref{sec:voice}）。
-  \item[設定のタブ] 小さなタブ（画面・セリフを読む人・声・ポインタ・相棒・声の細かい設定・道具・記録と配布と、プラグインごとの設定）で区切った設定の一覧（付録 \ref{app:settings}）。\textbf{設定はすべてここから変えられます}（\code{project.json} を手で書く必要はありません）。
+  \item[設定のタブ] 小さなタブ（画面・台本・読み上げ・声（メイン / サブ / 共通）・ポインタ・相棒・声の細かい設定・道具・記録と配布と、プラグインごとの設定）で区切った設定の一覧（付録 \ref{app:settings}）。\textbf{設定はすべてここから変えられます}（\code{project.json} を手で書く必要はありません）。
   \item[左下のボタン] \ui{① 画像化}\ui{② 書き出し}\ui{▶ プレゼンを始める}\ui{■ 発表窓を閉じる}\ui{📦 配布用に書き出し}\ui{🎬 発表を録画する}（メインの声で最後まで自動で上演し、画面を録って MP4 に。設定は変わらない）\ui{🎞 VoicedSlide 用に書き出す}（付録 \ref{app:dist}）。
   \item[ログ] 処理の結果と注意（見つからない語、Mei の表示義務など）。
   \item[操作を聞く] 右上の \ui{？ 聞く} で、このマニュアルをもとに操作の質問に答える窓が開きます。答える AI は「PC の中 (Ollama)」（既定。外には送りません）・「ChatGPT (OpenAI)」・「Claude (Anthropic)」・「Gemini (Google)」・「検索だけ (AI を使わない)」から選びます。送るのは質問と、質問に近いマニュアルの段落（3 つまで・合わせて 2,400 字まで。近い節を段落と箇条書きの 1 項目ずつに分けて選びます）だけで、開いている PDF・セリフ・音声・設定は送りません。ChatGPT・Claude・Gemini に送るときは、毎回その前に送る中身（質問・段落の節の見出し・文字数）を見せて確かめます。API キー（従量課金）は \ui{キーを登録…} で MATLAB の保管庫に入れます（環境変数 \code{OPENAI\_API\_KEY} / \code{ANTHROPIC\_API\_KEY} / \code{GEMINI\_API\_KEY} でも使えます）。設定の \ui{PC の外に送らない} がオンなら、ChatGPT・Claude・Gemini は選べません。Gemini の無料枠のキーでは、送った内容が Google のサービス改善に使われることがあります（課金を設定したキーなら使われません）。答えの下に、AI に渡した段落をそのまま出します（答えと食い違うときは段落のほうが正しい）。小さなモデルは間違えることがあるので、段落でも確かめてください。その下の一覧は近い節で、選ぶと節の本文が出ます。「検索だけ」では、近い段落をそのまま出します。
@@ -382,7 +439,7 @@ VoicedSlide の台本（Markdown）と同じ形に、\code{@} で始まる行を
 
 \textbf{講師の準備}（「プラグイン」のタブの\ui{修了証の鍵と集計…}がブラウザでページを開きます。MATLAB が無くても \code{plugins/course/tool.html} で同じ。ページはネットワークに何も送りません）:
 \begin{enumerate}
-  \item 科目の始めに鍵の組を作ります（合言葉を付けられます）。\code{…\_public.json} を設定\ui{修了証の公開鍵}に入れて書き出すと、資料に公開鍵が入ります。\code{…\_private.json}（秘密鍵）は講師だけが持ち、資料・共有フォルダ・メールに入れません
+  \item 科目の始めに \ui{鍵を作る} で鍵の組を作り、\ui{公開鍵を保存…}\ui{秘密鍵を保存…} で保存します（合言葉を付けられます）。\code{…\_public.json} を設定\ui{修了証の公開鍵}に入れて書き出すと、資料に公開鍵が入ります。\code{…\_private.json}（秘密鍵）は講師だけが持ち、資料・共有フォルダ・メールに入れません
   \item コードに入れる情報は設定の\ui{コードに入れる: …}で選びます（在籍番号はいつも入る。少ないほど短い）
   \item \textbf{学務情報システムの小テストに、まとめテストの設問と、自由記述の設問「修了証のコード」を置きます}（提出は 1 回）。システムが在籍番号・時刻・点数を記録し、採点します。小テストの URL を \code{@course submit=} か設定\ui{提出先の URL} に書くと、まとめに\ui{📝 提出先を開く}（ページを開くだけ）
 \end{enumerate}
@@ -408,7 +465,7 @@ VoicedSlide の台本（Markdown）と同じ形に、\code{@} で始まる行を
 
 \subsection{自分のプラグイン（宣言だけ。\code{@theme} など）}
 
-よく使う背景・前景・表情の組み合わせを「ひな形」にして 1 行で呼び出せます。中身は \code{plugin.json} と画像だけで、コードは持ちません（コードを含むプラグインは組み込みだけ）。見本は \code{samples/plugins/example-theme/}。
+よく使う背景・前景・表情の組み合わせを「ひな形」にして 1 行で呼び出せます。中身は \code{plugin.json} と画像だけで、コードは持ちません。見本は \code{samples/plugins/example-theme/}。
 
 \begin{Verbatim}[fontsize=\small]
 "type": "preset", "directives": ["theme"],
@@ -422,7 +479,7 @@ VoicedSlide の台本（Markdown）と同じ形に、\code{@} で始まる行を
 MATLAB の関数で図を描き、発表中の出来事（スライドの切り替え・クイズの答え・クリック）に応えて描き直せます。見本は \code{samples/plugins/live-poll/}（クイズの答えをその場で数えて棒グラフに）。\code{plugin.json} は \code{"type": "matlab"}、クラスは \code{asl.LivePlugin} を継いで \code{render}（書き出すときの絵）と \code{onEvent(ev, api)}（\code{api.show}・\code{api.say}・\code{api.goto} など）を書きます。
 
 \begin{warn}{初めて使うときに確認します}
-  MATLAB のコードを含むプラグインは、初めて使うとき（コードを直したときも）アプリが実行してよいか確認し、許可したものだけを動かします（設定タブの「プラグイン」の一覧で選んでから \ui{許可を取り消す}）。実行するのは利用者のプラグインのフォルダのものだけで、配った資料の中のコードは実行しません。ブラウザ版・PWA では書き出したときの絵が出ます。
+  MATLAB のコードを含むプラグインは、初めて使うとき（コードを直したときも）アプリが実行してよいか確認し、許可したものだけを動かします（「プラグイン」のタブの一覧で選んでから \ui{許可を取り消す}）。実行するのは利用者のプラグインのフォルダのものだけで、配った資料の中のコードは実行しません。ブラウザ版・PWA では書き出したときの絵が出ます。
 \end{warn}
 
 \subsection{アドオン（キャラクター・プラグインをまとめて足す）}
@@ -639,7 +696,7 @@ PowerPoint で作っているときは、各スライドの\textbf{ノート}に
   \bottomrule
 \end{tabularx}
 
-読み上げ（メインの声が全部読む）の資料は声が大半を占めるので、1 ファイルの HTML は \code{asl.exportStandalone(viewerDir, "名前.html", Single=true, Mp3=true)} で声を MP3（モノラル 64 kbps）にすると数分の 1 になります（\code{ffmpeg} が要ります。無いときは WAV のまま）。MATLAB Drive で配っている \code{AnimatedSlide入門.html}（チュートリアル。ダブルクリックでブラウザが開き、ミッピーが最後まで読みます）もこの形です。
+読み上げ（メインの声が全部読む）の資料は声が大半を占めるので、1 ファイルの HTML は \code{asl.exportStandalone(viewerDir, "名前.html", Single=true, Mp3=true)} で声を MP3（モノラル 64 kbps）にすると数分の 1 になります（\code{ffmpeg} が要ります。無いときは WAV のまま）。チュートリアルの動画と一緒に作る \code{AnimatedSlide入門.html}（\code{makeTutorialVideo}。ダブルクリックでブラウザが開き、ミッピーが最後まで読みます）もこの形です。
 
 \textbf{閲覧用の合言葉}（0.38.0）: 設定の\ui{配布: 1 ファイルの HTML に閲覧用の合言葉を付ける}をオンにすると、\ui{📦 配布用に書き出し}のときに合言葉（8 文字以上）を 2 回聞き、1 ファイルの HTML の中身（画像・声・セリフ・クイズ）を暗号化して埋め込みます（\code{Passphrase=}。PBKDF2-SHA256 → AES-256-GCM）。開くと合言葉の画面が出て、合っていればブラウザの中で戻して始まります（ネットには何も送りません）。
 \begin{itemize}
@@ -657,8 +714,8 @@ asl.exportStandalone(viewerDir, "site/talk1.html", Shared="asl")
 
 \paragraph{専用ビューワー}
 \begin{itemize}
-  \item \textbf{PWA}（ブラウザだけで動く）: \code{docs/pwa/} を Web サーバーに置きます（GitHub Pages なら \url{https://msiplab.github.io/AnimatedSlide/pwa/}。研究室のサーバーなどに置いてもかまいません）。開いたページに \code{.aslpres} をドロップするか、\code{?open=<URL>} で直接開けます。Chrome / Edge の「アプリとしてインストール」で自分の窓を持つアプリになり、一度開けばオフラインでも動きます。\code{?open=} で開いた資料（同じサーバーのもの）はブラウザに取っておかれ、オフラインでも同じ URL で開けます（オンラインのときは毎回新しいものを取り寄せます。0.10.1）。一度も開いていない資料は、オフラインでは \ui{ファイルを選ぶ} で手元の \code{.aslpres} を選びます。
-  \item \textbf{MATLAB Compiler の単独アプリ}: \code{addpath tools; buildViewerApp} で \code{dist/viewer-app/AnimatedSlideViewer} を作ります。MATLAB の無い PC では同じ版の MATLAB Runtime が要ります。
+  \item \textbf{PWA}（ブラウザだけで動く）: \code{docs/pwa/} を Web サーバーに置きます（GitHub Pages なら \url{https://msiplab.github.io/AnimatedSlide/pwa/}。リポジトリの Settings → Pages で \code{main} の \code{/docs} を公開したとき。自分の Web サーバーに置いてもかまいません）。開いたページに \code{.aslpres} をドロップするか、\code{?open=<URL>} で直接開けます。Chrome / Edge の「アプリとしてインストール」で自分の窓を持つアプリになり、一度開けばオフラインでも動きます。\code{?open=} で開いた資料（同じサーバーのもの）はブラウザに取っておかれ、オフラインでも同じ URL で開けます（オンラインのときは毎回新しいものを取り寄せます。0.10.1）。一度も開いていない資料は、オフラインでは \ui{ファイルを選ぶ} で手元の \code{.aslpres} を選びます。
+  \item \textbf{MATLAB Compiler の単独アプリ}: 公開はしていません。MATLAB Compiler を持つ発表者が、自分で \code{addpath tools; buildViewerApp} で \code{dist/viewer-app/AnimatedSlideViewer} を作って配ります。MATLAB の無い PC では同じ版の MATLAB Runtime が要ります。
 \end{itemize}
 
 \begin{warn}{声の表示義務}
@@ -726,6 +783,11 @@ asl.exportStandalone(viewerDir, "site/talk1.html", Shared="asl")
    & 返事を声でも出す / 無音 / 1 回の上限 & 声、話し終えたと見なす無音（秒）、1 回に聞き取る長さ（秒） & on / 0.7 / 12 \\
    & 文字起こしを残す / 本文をログに & \code{transcript_<日付>.txt}、ログ（既定はどちらも PC の中だけで本文を残さない） & off / off \\
    & Ollama の URL & localhost だけ & localhost:11434 \\
+  声の細かい設定 & クラウドの音声合成の引数 / PC の外に送らない & Microsoft / Google の音声合成のとき / on ならクラウドの音声合成・外の AI には送らない & (空) / off \\
+   & GPT-SoVITS の場所 / 参照音声 / 版 / 学習した SoVITS・GPT のモデル / 抑揚の倍率 & エンジンが GPT-SoVITS のとき（VoicedSlide と同じ設定）。場所は空なら探す & (空) / (空) / v2ProPlus / (空) / 0.6 \\
+   & Style-Bert-VITS2 の場所 / モデル / 抑揚の倍率 / 話す長さの倍率 / 話し方のスタイル / スタイルの強さ & エンジンが Style-Bert-VITS2 のとき（VoicedSlide と同じ設定）。場所は空なら探す & (空) / (空) / 1 / 1.1 / (空) / 1 \\
+  道具 & ffmpeg / pdftoppm / pdftotext / whisper-cli のパス & PATH にあれば名前のまま & ffmpeg / pdftoppm / pdftotext / whisper-cli \\
+   & Whisper のモデル / VAD のモデル & whisper.cpp の ggml の .bin。空なら whisper.cpp の models から探す & (空) / (空) \\
   記録と配布 & イベントを記録する & \code{session_*.jsonl} & on \\
    & 録画の横幅 / 縦幅 / フレームレート / 上限 & \ui{🎬 発表を録画する}（発表窓の大きさ。Windows では表示の拡大率のぶん動画は大きくなる。150\% なら 1920×1080） & 1280 / 720 / 30 / 1800 秒 \\
    & 録画と一緒に読み上げの HTML も作る & \ui{🎬 発表を録画する} で \code{<題名>.html} も & on \\
