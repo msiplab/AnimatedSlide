@@ -26,6 +26,7 @@
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 8px 0 0; font-size: 14px; }
   dt { color: var(--muted); } dd { margin: 0; word-break: break-all; }
   .fp { font: 14px/1.4 ui-monospace, Consolas, monospace; }
+  dd.fp { word-break: normal; }   /* 指紋は組 (-) の所で折り返す */
 </style>
 </head>
 <body>
@@ -268,7 +269,8 @@
     if (!r) return;
     add(T("鍵の指紋", "Key fingerprint"), r.fingerprint, "fp");
     add(T("名前 (署名した人が書いたもの)", "Name (as written by the signer)"), r.author);
-    add(T("署名した日時", "Signed at"), r.signedAt);
+    const when = new Date(r.signedAt);               // 手元の時刻で (元の UTC の形も添える)
+    add(T("署名した日時", "Signed at"), isNaN(when) ? r.signedAt : when.toLocaleString(ja ? "ja-JP" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) + " (" + r.signedAt + ")");
     add(T("書き出したアプリ", "Produced with"), r.app);
     add(T("署名したときのファイル名", "File name when signed"), r.file);
   }
