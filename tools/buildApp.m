@@ -34,8 +34,8 @@ oldPath = path; restore = onCleanup(@() path(oldPath));
 addpath(stage, fullfile(stage, "SlideCore"));
 
 % 名前で呼ばれるクラス (plugins/<id>/ の asl.Plugin) やページ・素材は依存の解析で見つからないので、フォルダごと渡す
-add = ["web", "plugins", "characters", "resources", "latex", "tools", "pwa", "MANUAL.md", ...
-       fullfile("SlideCore", ["latex", "tools", "resources"]), fullfile("SlideCore", "+slc", "winrtTts.ps1")];
+add = ["web", "plugins", "characters", "resources", "latex", "tools", "pwa", "MANUAL.md", "LICENSE", "CREDITS.md", ...
+       fullfile("SlideCore", ["latex", "tools", "resources", "LICENSE"]), fullfile("SlideCore", "+slc", "winrtTts.ps1")];
 add = fullfile(stage, add);
 add = add(isfolder(add) | isfile(add));
 if isfolder(fullfile(outDir, "app")), rmdir(fullfile(outDir, "app"), "s"); end
